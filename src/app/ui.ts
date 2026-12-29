@@ -216,6 +216,12 @@ export class Ui {
     this.show('clear');
   }
 
+  /** 短い知らせ */
+  notice(text: string): void {
+    const n = $('#stageName'); n.innerHTML = `<small>${text}</small>`;
+    n.classList.remove('on'); void n.offsetWidth; n.classList.add('on');
+  }
+
   /** 手に入れた豆皿を、1枚ずつ差し出す。遊んでいる間は足場を隠さないよう、次に手が空く画面まで待つ */
   private queue: Medal[] = [];
   private toastTimer = 0;

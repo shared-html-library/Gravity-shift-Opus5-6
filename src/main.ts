@@ -116,6 +116,13 @@ function withAwards(write: () => void): void {
 ui.onSetting = () => { sound.setVolumes({ music: save.music, sfx: save.sfx }); game.rig.calm = save.calm; writeSave(save); };
 game.rig.calm = save.calm;
 input.onPause = () => { if (ui.screen === 'play') pause(); else ui.goBack(); };
+// 移動が残ったときに押してもらうと、直前の操作の記録を写し取れる
+addEventListener('keydown', (e) => {
+  if (e.code !== 'F8' || e.repeat) return;
+  e.preventDefault();
+  const text = input.report();
+  void navigator.clipboard.writeText(text).then(() => ui.notice('操作の記録をコピーしました'), () => { console.log(text); ui.notice('コピーできませんでした'); });
+});
 input.onDevice = () => { ui.setDevice(input.device); fit(); };
 input.onMenu = (dx, dy, ok) => { if (ok) ui.press(); else ui.move(dx, dy); };
 input.bindTouch(document.querySelector('#touch')!, { '#bL': 'left', '#bR': 'right', '#bJ': 'jump', '#bF': 'flip' });

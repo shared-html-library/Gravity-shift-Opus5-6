@@ -46,3 +46,33 @@ test('コントローラーを倒したまま切断したら止まる。中央�
   pads = [pad(0)]; wait(h, 32); pads = [pad(1)]; wait(h, 32); assert.equal(h.take().right, true);
   pads = [null]; wait(h, 32); assert.equal(h.take().right, false);
 });
+test('短く押して離した知らせが抜けても、繰り返しの始まりを知っていれば止まる', () => {
+  for (const [delay, gap] of [[250, 33], [500, 33], [1000, 500]]) {
+    const h = hub(); let next = 0; const press = (ms: number): void => { fire('keydown', { code: 'ArrowRight' }); next = now + delay; wait(h, ms, () => { if (now >= next) { fire('keydown', { code: 'ArrowRight', repeat: true }); next = now + gap; } }); };
+    press(delay + gap * 5); fire('keyup', { code: 'ArrowRight' });
+    fire('keydown', { code: 'ArrowRight' }); wait(h, 80); assert.equal(h.take().right, true); wait(h, delay * 1.6 + 300); assert.equal(h.take().right, false, `${delay}ms`);
+    // 抜けた後も、普通に押せば動く
+    press(100); assert.equal(h.take().right, true); fire('keyup', { code: 'ArrowRight' }); assert.equal(h.take().right, false);
+  }
+});
+test('離した知らせにキーの位置がなくても止まる', () => {
+  const h = hub(); fire('keydown', { code: 'ArrowRight', key: 'ArrowRight' }); fire('keydown', { code: 'KeyA', key: 'a' }); fire('keyup', { code: '', key: 'ArrowRight' }); assert.equal(h.take().right, false); assert.equal(h.take().left, true);
+  fire('keyup', { code: '', key: 'A' }); assert.equal(h.take().left, false);
+});
+test('でたらめに2000回操作しても、実際の指と食い違わない', () => {
+  // OSの繰り返しをまねる: 最後に押したキーだけが繰り返し、どれかを離すと止まる(止まらない環境も試す)
+  let seed = 7; const rnd = (n: number): number => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >> 8) % n; };
+  const codes = ['ArrowRight', 'ArrowLeft', 'Space', 'ShiftLeft', 'KeyD', 'KeyE'];
+  for (const stops of [true, false]) for (const [delay, gap] of [[250, 33], [500, 33], [1000, 400]]) {
+    const h = hub(), down = new Set<string>(); let rep: string | null = null, next = 0, wrong = 0;
+    for (let n = 0; n < 2000; n++) {
+      const c = codes[rnd(codes.length)];
+      if (down.has(c)) { down.delete(c); fire('keyup', { code: c }); if (stops || rep === c) rep = null; } else { down.add(c); fire('keydown', { code: c }); rep = c; next = now + delay; }
+      wait(h, rnd(8) ? rnd(300) : 2500, () => { if (rep && now >= next) { fire('keydown', { code: rep, repeat: true }); next = now + gap; } const i = h.take(); if (i.right !== (down.has('ArrowRight') || down.has('KeyD')) || i.left !== down.has('ArrowLeft')) wrong++; });
+    }
+    assert.equal(wrong, 0, `${stops} ${delay}/${gap}`);
+  }
+});
+test('操作の記録: 遊ぶのに使わないキーは名前を残さない', () => {
+  const h = hub(); fire('keydown', { code: 'KeyQ', key: 'q' }); fire('keydown', { code: 'ArrowRight' }); assert.ok(!h.report().includes('KeyQ')); assert.match(h.report(), /ArrowRight=right/);
+});

@@ -74,6 +74,7 @@ h2 { margin: 0 0 14px; font-weight: 400; font-size: 28px; line-height: 1.25; let
 .round svg { width: 28px; height: 28px; }
 #pauseBtn { position: absolute; top: calc(14px + var(--st)); right: calc(18px + var(--sr)); }
 #stageName { position: absolute; left: 0; right: 0; top: calc(16px + var(--st)); text-align: center; opacity: 0; font-size: 34px; letter-spacing: .18em; color: var(--china); -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; }
+#stageName small { font-size: 22px; letter-spacing: .08em; }
 #stageName.on { animation: name 2.1s both; }
 @keyframes name { 0% { opacity: 0; transform: translateY(-22px); } 14%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(16px); } }
 .hint { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: 9px 13px; border-radius: 16px; background: var(--china); color: var(--ink); box-shadow: inset 0 0 0 3px var(--ink); opacity: 0; transition: opacity .25s; will-change: transform; white-space: nowrap; }

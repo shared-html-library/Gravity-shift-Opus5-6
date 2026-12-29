@@ -31,6 +31,7 @@
 - 横持ちと全画面の案内: `node scripts/guide.ts 390x844 [--url=]`(800x300 も流す。横向きでブラウザの帯が残った高さ)。アイコンは `scripts/appicon.ts`。
 - 見た目の確認: `scripts/play.ts`(操作して撮る)、`scripts/burst.ts`(連続コマ)、`scripts/uishots.ts`(UI一式)、`scripts/sheet.ts`(並べる)。音は `scripts/sound.ts`。撮るときは `?best` で画質を固定する。
 - 遊びやすさ: `node scripts/human.ts 1 0.2`(押し間違いを入れた通りやすさ)、`scripts/touch.ts`(スマホ固有の動き)、`scripts/buttons.ts`(題名のボタンを、出力周波数を変えて実際に押す。このPCは44100Hzで、一般の機器は48000Hzが多い)、`scripts/stripes.ts`(GPUの違いで足場に横線が出ないか)。
+- 移動が残らないか: `node scripts/stuck.ts [URL]`(離した知らせが抜ける、形が違う場合)。遊びの途中で `F8` を押すと、直前の操作の記録をコピーできる。
 - 公開と同じ条件: `npm run build` → `node scripts/subpath.ts 4180` で `/Gravity-shift-Opus5-6/` の下に配信し、`route.ts` に `--url=` を渡す。
 - 比較画像: `compare.ts`(元)→ `uishots.ts 1280x720`、`play.ts` → `comparesheet.ts`。
 - このPCの `python` は中身のない入口。編集や計算は node で行う。
