@@ -19,7 +19,7 @@ sound.volumes = { music: save.music, sfx: save.sfx };
 const fit = (): void => {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   // 指のボタンが下を占めるぶん、見せたい範囲を上へ寄せる
-  game.rig.lift = input.device === 'touch' ? (w < h ? 0.11 : 0.125) : 0;
+  game.rig.lift = input.device === 'touch' ? (w < h ? 0.11 : 0.155) : 0;
   game.resize(w, h, test ? 1 : quality.ratio);
   // 大きさを変えると描いた絵が消えるので、その場で描き直す
   if (game.session) game.draw(0, 1);

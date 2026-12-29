@@ -19,9 +19,12 @@ export class CameraRig {
     this.camera.aspect = this.aspect;
     this.camera.updateProjectionMatrix();
   }
-  get viewHeight(): number { return Math.min(30, Math.max(12.8, 13.6 / this.aspect)); }
+  get viewHeight(): number { return Math.min(34, Math.max(12.8, 14.8 / this.aspect)); }
 
-  snap(x: number, y: number, g: number, facing = 1): void { this.look = Math.min(3.6, this.viewHeight * this.aspect * 0.22) * facing; this.x = x + this.look; this.y = this.yFor(y, g); this.vx = 0; this.h = this.viewHeight; }
+  /** 進む先を見せる量。縦画面では主人公をより端へ寄せる */
+  private get ahead(): number { const w = this.viewHeight * this.aspect; return Math.min(3.8, w * (this.aspect < 1 ? 0.27 : 0.22)); }
+
+  snap(x: number, y: number, g: number, facing = 1): void { this.look = this.ahead * facing; this.x = x + this.look; this.y = this.yFor(y, g); this.vx = 0; this.h = this.viewHeight; }
   private yFor(y: number, g: number): number { return y * 0.45 - g * 0.30; }
   kick(v: number): void { if (!this.calm) this.kickV += v; }
   bump(z: number): void { if (!this.calm) this.zoom = Math.max(this.zoom, z); }
@@ -29,8 +32,9 @@ export class CameraRig {
 
   /** 遊んでいる間の追従 */
   follow(dt: number, p: { x: number; y: number; vx: number; g: number; facing: number }): void {
-    const want = Math.min(3.6, this.viewHeight * this.aspect * 0.22) * p.facing + THREE.MathUtils.clamp((Math.abs(p.vx) - 8) * Math.sign(p.vx), -20, 20) * 0.10;
-    this.look += (want - this.look) * (1 - Math.exp(-dt * 2.2));
+    const fast = Math.min(this.aspect < 1 ? 1.9 : 2.2, Math.max(0, Math.abs(p.vx) - 8) * 0.13);
+    const want = this.ahead * p.facing + fast * Math.sign(p.vx);
+    this.look += (want - this.look) * (1 - Math.exp(-dt * (fast > 0.3 ? 5 : 2.2)));
     this.x += (p.x + this.look - this.x) * (1 - Math.exp(-dt * 11));
     this.y += (this.yFor(p.y, p.g) - this.y) * (1 - Math.exp(-dt * 3.6));
     this.h += (this.viewHeight - this.h) * (1 - Math.exp(-dt * 4));
