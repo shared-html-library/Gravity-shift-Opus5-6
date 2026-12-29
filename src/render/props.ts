@@ -5,13 +5,15 @@ import { GLAZE_PARS, TONE, light } from './glaze.ts';
 type V3 = [number, number, number];
 
 /** 小物に共通の材質。頂点の色をそのまま釉薬の色に使い、aSway が大きいほど風で揺れる */
-export const sway = { uGust: { value: 0 }, uBirdPos: { value: new THREE.Vector3(0, 0, 0) } };
+export const sway = { uGust: { value: 0 }, uBirdPos: { value: new THREE.Vector3(0, 0, 0) },
+  /** 重力が返った場所から広がる波。x, y, 新しい重力の向き, 経過秒 */
+  uTurn: { value: new THREE.Vector4(0, 0, 1, 9) } };
 
 export function propMaterial(shine = 1, extra = '', far = 0): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: { ...light, ...sway, uGlow: { value: 0 }, uFar: { value: far } },
     vertexShader: /* glsl */ `
-      attribute vec3 color; attribute vec4 aSway; uniform float uTime, uGust; uniform vec3 uBirdPos;
+      attribute vec3 color; attribute vec4 aSway; uniform float uTime, uGust; uniform vec3 uBirdPos; uniform vec4 uTurn;
       varying vec3 vC, vN, vW;
       void main() {
         vec3 p = position; vC = color;
@@ -22,6 +24,10 @@ export function propMaterial(shine = 1, extra = '', far = 0): THREE.ShaderMateri
           float push = near * clamp(uBirdPos.z * 0.055, -0.45, 0.45);
           p.x += k * (sin(uTime * 1.7 + aSway.y) * 0.05 + sin(uTime * 13.0 + aSway.y * 2.0) * uGust * 0.16 + push);
           p.y += k * uGust * 0.05 * sin(uTime * 17.0 + aSway.y);
+          /* 波が届いた順に、新しい重力へぐいと引かれて、揺り戻す */
+          vec2 from = aSway.zw - uTurn.xy; float lag = uTurn.w - length(from) / 26.0;
+          float pull = step(0.0, lag) * exp(-lag * 3.6) * sin(min(lag * 13.0, 40.0) + 0.35) * exp(-length(from) * 0.045);
+          p.y -= k * uTurn.z * pull * 0.55; p.x += k * sign(from.x + 0.01) * pull * 0.42;
         }
         vec4 w = modelMatrix * vec4(p, 1.0);
         vW = w.xyz; vN = mat3(modelMatrix) * normal;

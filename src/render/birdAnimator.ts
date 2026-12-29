@@ -52,7 +52,7 @@ export class BirdAnimator {
   facing: 1 | -1 = 1;
   private s = {} as Record<Key, Spring>;
   private bird: BirdModel;
-  private roll = new Spring(0, 3.9, 0.58);
+  private roll = new Spring(0, 2.7, 0.50);
   private rollTo = 0;
   private yaw = new Spring(-YAW, 8, 0.9);
   private stride = 0;
@@ -114,7 +114,7 @@ export class BirdAnimator {
       const k = Math.min(1, e.speed / 20);
       s.stretch.v -= 4.5 + 9.5 * k; this.landT = 0; s.crest.v += 12 * k; s.tailPitch.v += 8 * k; s.lift.v += 9 * k;
     }
-    if (e.type === 'dash') { s.stretch.v += 4; s.crest.v -= 10; }
+    if (e.type === 'dash') { s.stretch.x = -0.24; s.stretch.v = 0; s.pitch.x = -0.40; s.crest.x = 0.8; s.open.x = 0.7; s.lift.x = -0.05; s.reach.x = 0.4; }
     if (e.type === 'bonk') s.stretch.v -= 4;
   }
 
@@ -171,13 +171,13 @@ export class BirdAnimator {
       }
     } else {
       const rise = THREE.MathUtils.smoothstep(up, -4, 7), fall = 1 - rise;
-      const flap = Math.sin(this.t * 58);
+      const flap = Math.sin(this.t * 32);
       o.pitch = 0.66 * rise - 0.20 * fall;
       o.neck = 0.06 * rise - 0.10 * fall; o.headPitch = -0.22 * rise - 0.02 * fall;
       o.stretch = 0.17 * rise + 0.03 * fall;
       // 上りは翼を畳んで矢のように。落ちるときは両翼を広げて空気を受ける
       o.open = 0.30 * rise + 1.0 * fall; o.spread = 0.10 * fall; o.reach = 0.55 * fall;
-      o.lift = (this.jumpT < 0.10 ? 1.25 : -0.42) * rise + (1.02 + 0.30 * flap) * fall;
+      o.lift = (this.jumpT < 0.10 ? 1.25 : -0.42) * rise + (0.92 + 0.62 * flap) * fall;
       o.fan = 0.35 * rise + 0.75 * fall;
       o.lx = -0.20 * rise + 0.14 * fall; o.ly = 0.045 * rise + 0.05 * fall;
       o.rx = -0.27 * rise - 0.09 * fall; o.ry = 0.085 * rise + 0.07 * fall;
@@ -187,9 +187,17 @@ export class BirdAnimator {
     }
     if (dash > 0.12) {
       const k = dash;
-      o.pitch += (-0.10 - o.pitch) * k; o.open += (0.22 - o.open) * k; o.lift += (0.05 - o.lift) * k; o.fan *= 1 - k;
-      o.crest += (0.70 - o.crest) * k; o.tailPitch += (0.05 - o.tailPitch) * k; o.tailFan *= 1 - k; o.eye -= 0.25 * k; o.stretch += 0.04 * k;
+      // 前へ倒れ、横に長く伸びる。翼は後ろへ流す
+      o.pitch += (-0.40 - o.pitch) * k; o.headPitch += (0.26 - o.headPitch) * k; o.neck += (0.10 - o.neck) * k;
+      o.open += (0.62 - o.open) * k; o.lift += (0.02 - o.lift) * k; o.fan += (0.12 - o.fan) * k; o.reach += (0.42 - o.reach) * k; o.spread *= 1 - k;
+      o.crest += (0.70 - o.crest) * k; o.tailPitch += (0.05 - o.tailPitch) * k; o.tailFan *= 1 - k; o.eye -= 0.25 * k; o.stretch += (-0.17 - o.stretch) * k;
       if (air) { o.lx += (-0.18 - o.lx) * k; o.rx += (-0.20 - o.rx) * k; o.ly += (0.13 - o.ly) * k; o.ry += (0.10 - o.ry) * k; }
+    }
+    if (this.flipT >= 0.24 && this.flipT < 0.52 && !p.grounded) {
+      // 返りきったら、体より遅れて翼と尾をぱっと開き、行き過ぎた分を戻す
+      const k = 1 - THREE.MathUtils.smoothstep(this.flipT, 0.36, 0.52);
+      const m = (key: Key, v: number): void => { o[key] += (v - o[key]) * k; };
+      m('reach', 0.62); m('lift', 1.15); m('open', 1); m('fan', 1); m('tailFan', 1.1); m('stretch', 0.13); m('pitch', -0.10); m('crest', -0.8);
     }
     if (this.flipT < 0.30) {
       // 笛を吹いて体を丸め、翼を開いて返る
@@ -208,7 +216,7 @@ export class BirdAnimator {
     // ---- ばねを通して骨へ ----
     const v = {} as Record<Key, number>;
     for (const k of Object.keys(POSE) as Key[]) v[k] = s[k].to(o[k], dt);
-    if (this.hold > 0) { this.hold -= dt; if (this.hold <= 0) { this.roll.v = -this.facing * 17; s.stretch.v += 4.5; } } else { this.roll.to(this.rollTo, dt); this.yaw.to(this.yawTarget(), dt); }
+    if (this.hold > 0) { this.hold -= dt; if (this.hold <= 0) { this.roll.v = -this.facing * 11; s.stretch.v += 4.5; } } else { this.roll.to(this.rollTo, dt); this.yaw.to(this.yawTarget(), dt); }
     this.apply(p, v, dt);
   }
 
@@ -293,7 +301,7 @@ export class BirdAnimator {
       const sp = THREE.MathUtils.clamp(v.spread, 0, 1.2), mix = THREE.MathUtils.lerp;
       b[`wing${tag}`].rotation.set(
         sgn * mix(wo * 0.42, -(0.45 + 0.45 * v.lift), sp), sgn * mix(wo * 0.50, 1.45, sp),
-        mix(-v.lift * 1.35 * Math.min(1, wo * 1.8), 0, sp), 'XYZ');
+        mix(-v.lift * (sgn > 0 ? 1.35 : 1.0) * Math.min(1, wo * 1.8), 0, sp), 'XYZ');
       b[`wing${tag}`].scale.setScalar(1 + THREE.MathUtils.clamp(v.reach, 0, 0.7));
       for (let i = 0; i < 3; i++) b[`wing${tag}${i}`].rotation.z = Math.max(0, v.fan) * (0.10 + i * 0.40) - 0.10 * Math.max(0, v.fan);
     }

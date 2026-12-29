@@ -190,8 +190,11 @@ export class StageView {
           float warn = line * uWarn * (1.0 - uOn);
           c = mix(c, vec3(1.0, 0.42, 0.12), warn * (1.0 - a)); a = max(a, warn);
           /* 消えている間も、通り道が分かる薄い点線 */
-          float idle = (1.0 - smoothstep(0.015, 0.035, abs(vP.x))) * step(0.60, fract(y * 1.2)) * 0.75 * (1.0 - uOn) * (1.0 - uWarn);
+          float idle = (1.0 - smoothstep(0.035, 0.055, abs(vP.x))) * step(0.52, fract(y * 1.2)) * (1.0 - uOn) * (1.0 - uWarn);
           c = mix(c, vec3(0.86, 0.22, 0.10), idle * (1.0 - a)); a = max(a, idle);
+          /* 危ない幅の全体を、淡い熱気の柱で見せる */
+          float hot = (1.0 - smoothstep(0.30, 0.36, abs(vP.x + 0.03 * sin(y * 5.0 - uTime * 4.0)))) * (0.20 + 0.16 * uWarn) * (1.0 - uOn);
+          c = mix(vec3(0.98, 0.42, 0.20), c, a / max(1e-3, a + hot * (1.0 - a))); a = a + hot * (1.0 - a);
           if (a < 0.01) discard; gl_FragColor = vec4(c, a);
           #include <colorspace_fragment>
         }`,
@@ -369,6 +372,7 @@ export class StageView {
     u.set(bird.x, bird.y, bird.gravity, bird.visible ? 1 : 0);
     sway.uBirdPos.value.set(bird.x, bird.y, bird.vx);
     sway.uGust.value *= Math.exp(-dt * 2.6);
+    sway.uTurn.value.w += dt;
     // 物理は60Hz固定なので、描画の時刻まで戻して滑らかにする
     const back = (1 - alpha) * step;
     for (const m of this.movers) { const p = level.platforms[m.i]; m.mesh.position.set(p.x - p.vx * back, p.y - p.vy * back, 0); }

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
 const MAX = 220;
-export type FxKind = 0 | 1 | 2 | 3 | 4;
-/** 0=土煙 1=陶片 2=広がる輪 3=流れる線 4=音符 */
+export type FxKind = 0 | 1 | 2 | 3 | 4 | 5;
+/** 0=土煙 1=陶片 2=広がる輪 3=流れる線 4=音符 5=釉の王冠 */
 interface P { on: boolean; kind: FxKind; x: number; y: number; z: number; vx: number; vy: number; g: number; drag: number; rot: number; spin: number; s0: number; s1: number; t: number; life: number; c: THREE.Color; aspect: number }
 
 /** 1枚の描画命令で、全部の粒を描く */
@@ -45,6 +45,15 @@ export class Fx {
             a = g * (1.0 - vT * vT);
           } else if (vK < 3.5) {
             a = (1.0 - smoothstep(0.35, 1.0, abs(vP.y))) * (1.0 - vT) * smoothstep(-1.0, 0.7, vP.x) * (1.0 - smoothstep(0.9, 1.0, vP.x)) * 0.85;
+          } else if (vK > 4.5) { /* 釉薬の水面をはじいたような、しぶきの王冠 */
+            float an = atan(vP.y, vP.x); an += 0.26 * sin(an * 2.0 + 0.8) + 0.10 * sin(an * 5.0); float lb = pow(0.5 + 0.5 * cos(an * 9.0), 3.0), var = 0.62 + 0.38 * sin(an * 4.0 + 1.0);
+            float ri = mix(0.46, 0.72, sqrt(vT)), th = 0.11 * (1.0 - vT), ro = ri + th * 0.55 + (0.20 * lb * var + 0.015) * (1.0 - vT * 0.7);
+            float body = smoothstep(ri - th * 0.55 - w, ri - th * 0.55 + w, r) * (1.0 - smoothstep(ro - w, ro + w, r)) * step(0.004, th);
+            float cell = 6.28318 / 9.0, da = (fract(an / cell + 0.5) - 0.5) * cell;
+            float rd = mix(0.66, 0.95, sqrt(vT)) * mix(0.92, 1.0, var), dr = length(vec2(r - rd, da * r)) - 0.050 * var * (1.0 - vT * 0.6);
+            float drop = 1.0 - smoothstep(-w, w, dr);
+            a = max(body, drop) * (1.0 - smoothstep(0.72, 1.0, vT));
+            c = mix(c * 0.80, vec3(1.0), smoothstep(-0.6, 0.6, vP.y / max(r, 0.01)) * 0.55 + 0.25 * smoothstep(ri, ro, r));
           } else {
             float head = length((vP - vec2(-0.25, -0.55)) * mat2(0.94, -0.34, 0.34, 0.94) * vec2(1.0, 1.35)) - 0.34;
             float stem = max(abs(vP.x - 0.07) - 0.055, abs(vP.y - 0.10) - 0.68);
@@ -60,7 +69,7 @@ export class Fx {
   }
 
   emit(kind: FxKind, o: Partial<Omit<P, 'c' | 'on' | 'kind'>> & { color: string }): void {
-    if (this.density < 1 && kind !== 2 && Math.random() > this.density) return;
+    if (this.density < 1 && kind !== 2 && kind !== 5 && Math.random() > this.density) return;
     const p = this.ps[this.next];
     this.next = (this.next + 1) % MAX;
     const { color, ...rest } = o;
@@ -95,7 +104,7 @@ export class Fx {
       const k = Math.exp(-p.drag * dt);
       p.vx *= k; p.vy = p.vy * k - p.g * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.spin * dt;
-      const e = p.kind === 2 ? 1 - Math.pow(1 - p.t, 3) : p.t;
+      const e = p.kind === 2 || p.kind === 5 ? 1 - Math.pow(1 - p.t, 3) : p.t;
       const s = p.s0 + (p.s1 - p.s0) * e;
       this.a.setXYZW(n, p.x, p.y, p.z, 0);
       this.b.setXYZW(n, s * p.aspect, s, p.rot, p.kind);

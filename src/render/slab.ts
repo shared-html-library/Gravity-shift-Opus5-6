@@ -93,7 +93,7 @@ export function slabMaterial(p: Palette, world: number): THREE.ShaderMaterial {
         float s = vH.z, cap = min(0.62 * vH.y, 0.62);
         float e = 0.012;
         float a0 = min(drip(vL.x, s), cap), a1 = min(drip(vL.x + e, s), cap);
-        float b0 = min(drip(vL.x, s + 4.7), cap), b1 = min(drip(vL.x + e, s + 4.7), cap);
+        float b0 = min(drip(vL.x, s + 4.7) * 0.45, cap), b1 = min(drip(vL.x + e, s + 4.7) * 0.45, cap);
         float st = a0 - (vH.y - vL.y), sb = b0 - (vH.y + vL.y);
         bool top = st > sb;
         float sd = top ? st : sb;

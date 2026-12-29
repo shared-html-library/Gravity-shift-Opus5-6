@@ -51,6 +51,9 @@ void main() {
   float gold = smoothstep(0.35, 0.65, k.r) * step(k.g * 255.0, uMend * 30.0 + 1.0) * step(0.5, uMend) * smoothstep(0.30, 0.45, vSide) * step(0.3, 1.0 - vUv.y + 0.0001);
   base = mix(base, vec3(0.93, 0.60, 0.14), gold);
   vec3 c = glaze(base, n, v, smoothstep(0.1, 0.95, vAo), 1.0 + gold * 0.8) + gold * vec3(0.16, 0.10, 0.0);
+  /* 主人公だけは、どの世界でも白磁の明るさを保ち、縁に細い光を回す */
+  float edge = pow(1.0 - max(dot(n, v), 0.0), 2.6);
+  c = mix(c, base * 0.98, 0.30) + vec3(0.95, 0.98, 1.0) * edge * 0.26 * smoothstep(-0.4, 0.7, n.y);
   c = mix(c, vec3(1.0, 0.93, 0.76), uFlash);
   gl_FragColor = vec4(soften(c), 1.0);
   #include <colorspace_fragment>

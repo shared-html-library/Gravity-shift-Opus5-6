@@ -260,6 +260,7 @@ def lights():
         d = bpy.data.lights.new('L', 'AREA')
         d.energy = power
         d.size = size
+        d.shape = 'DISK'  # 四角い映り込みは、並べると貼り紙に見える
         d.color = srgb(col)[:3]
         o = bpy.data.objects.new('L', d)
         o.location = loc

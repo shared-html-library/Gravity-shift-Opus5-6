@@ -137,7 +137,8 @@ export class Game {
     switch (e.type) {
       case 'jump': fx.puff(p.x, p.y - 0.5 * g, 6, 0, g, dust, 0.8); break;
       case 'flip': case 'zoneflip': {
-        fx.ring(p.x, p.y, pal.rim, 2.3, 0.36, -0.9);
+        fx.emit(5, { x: p.x, y: p.y + 0.15 * g, z: 1.25, s0: 1.35, s1: 2.3, aspect: 1.1, life: 0.44, color: pal.pool });
+        sway.uTurn.value.set(p.x, p.y, g, 0);
         fx.puff(p.x, p.y + 0.5 * g, 5, 0, -g, dust, 0.9);
         for (let i = 0; i < 3; i++) fx.emit(4, { x: p.x + 0.5 * this.anim.facing, y: p.y - 0.2 * g, z: -0.8, vx: -this.anim.facing * (0.4 + i * 0.7), vy: -g * (2.2 - i * 0.7), drag: 1.8, s0: 0.10, s1: 0.20, life: 0.6 + i * 0.08, rot: (i - 1) * 0.25, color: i === 1 ? MEANING.gold : '#ffffff' });
         // 笛の音で、辺りの花と鐘がいっせいに揺れる
@@ -154,7 +155,8 @@ export class Game {
         break;
       }
       case 'dash':
-        fx.ring(p.x, p.y, MEANING.dash, 2.0, 0.35);
+        fx.puff(p.x - this.anim.facing * 0.4, p.y - 0.4 * g, 9, -this.anim.facing, g, '#9fe3da', 1.7);
+        for (let i = 0; i < 7; i++) fx.emit(3, { x: p.x - this.anim.facing * (0.6 + Math.random() * 1.6), y: p.y + (i / 6 - 0.5) * 1.1, z: -0.2, vx: this.anim.facing * 9, drag: 2, s0: 0.05, s1: 0.02, aspect: 24, life: 0.26 + Math.random() * 0.12, rot: this.anim.facing > 0 ? 0 : Math.PI, color: i % 2 ? '#ffffff' : '#bfeee8' });
         this.rig.bump(-0.05);
         this.session.def.zones?.forEach((z, i) => { if (z.type === 'dash' && Math.abs(z.x - p.x) < z.w) this.view!.hitZone(i); });
         break;
@@ -263,8 +265,8 @@ export class Game {
       this.dustT -= dt;
       if (this.dustT < 0) {
         const speed = Math.abs(p.vx);
-        if (p.grounded && speed > 6) { this.fx.puff(x - 0.25 * Math.sign(p.vx), y - 0.48 * p.gravity, 1, -Math.sign(p.vx), p.gravity, PALETTES[s.def.world].rim, 0.55); this.dustT = 0.10; }
-        else if (Math.abs(p.dashBoost) > 4) { this.fx.emit(3, { x: x - Math.sign(p.vx) * 0.7, y: y + (Math.random() - 0.5) * 0.9, z: -0.2, vx: p.vx * 0.4, s0: 0.045, s1: 0.03, aspect: 22, life: 0.24, rot: p.vx > 0 ? 0 : Math.PI, color: '#dffaf6' }); this.dustT = 0.022; }
+        if (Math.abs(p.dashBoost) > 4) { this.fx.emit(3, { x: x - Math.sign(p.vx) * 0.7, y: y + (Math.random() - 0.5) * 0.9, z: -0.2, vx: p.vx * 0.4, s0: 0.045, s1: 0.03, aspect: 22, life: 0.24, rot: p.vx > 0 ? 0 : Math.PI, color: '#dffaf6' }); this.dustT = 0.022; }
+        else if (p.grounded && speed > 6) { this.fx.puff(x - 0.25 * Math.sign(p.vx), y - 0.48 * p.gravity, 1, -Math.sign(p.vx), p.gravity, PALETTES[s.def.world].rim, 0.55); this.dustT = 0.10; }
         else if (!p.grounded && Math.abs(p.vy) > 14) { this.fx.emit(3, { x: x + (Math.random() - 0.5) * 0.8, y: y - Math.sign(p.vy) * 0.6, z: -0.2, s0: 0.022, s1: 0.015, aspect: 26, life: 0.22, rot: p.vy > 0 ? Math.PI / 2 : -Math.PI / 2, color: '#ffffff' }); this.dustT = 0.05; }
       }
     }
