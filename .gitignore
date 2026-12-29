@@ -22,3 +22,4 @@ Desktop.ini
 
 # Blenderの中間出力(public へは pack.ts が変換して入れる)
 /art/out/
+__pycache__/

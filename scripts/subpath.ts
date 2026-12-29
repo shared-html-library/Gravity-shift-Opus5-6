@@ -7,6 +7,6 @@ const type: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js
 createServer((q, r) => {
   const p = decodeURIComponent(new URL(q.url!, 'http://x').pathname);
   const f = normalize(join(root, p.slice(base.length) || 'index.html'));
-  if (!p.startsWith(base) || !f.startsWith(root) || !existsSync(f) || !statSync(f).isFile()) { r.writeHead(404).end(); return; }
+  if (!p.startsWith(base) || !f.startsWith(join(root, '/')) || !existsSync(f) || !statSync(f).isFile()) { r.writeHead(404).end(); return; }
   r.writeHead(200, { 'content-type': type[extname(f)] ?? 'application/octet-stream' }); createReadStream(f).pipe(r);
 }).listen(Number(process.argv[2] ?? 4180), '127.0.0.1');

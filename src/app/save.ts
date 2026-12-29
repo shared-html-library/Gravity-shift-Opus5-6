@@ -11,16 +11,18 @@ const KEY = 'gravity-shift-tsugu/1';
 const blank = (): StageRecord[] => STAGES.map(() => ({ clear: false, best: 0, shards: [false, false, false] }));
 export const emptySave = (): Save => ({ stages: blank(), bare: blank(), run: { clear: false, best: 0, shards: 0, reach: -1 }, rule: 'normal', last: 0, music: 0.7, sfx: 0.8, calm: false, guided: false, timed: true });
 
+/** 同じドメインのほかのページからも書き換えられるので、数は範囲を確かめる */
+const num = (v: unknown, max: number): number => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0; };
 /** 保存されていた値を、形を確かめながら取り込む */
 export function readSave(text: string | null, s = emptySave()): Save {
   try {
     const d = JSON.parse(text ?? '{}');
     for (const k of ['stages', 'bare'] as const) if (Array.isArray(d[k])) d[k].slice(0, STAGES.length).forEach((r: Partial<StageRecord>, i: number) => {
-      s[k][i] = { clear: r?.clear === true, best: Number(r?.best) || 0, shards: [0, 1, 2].map((n) => r?.shards?.[n] === true) };
+      s[k][i] = { clear: r?.clear === true, best: num(r?.best, 35999), shards: [0, 1, 2].map((n) => r?.shards?.[n] === true) };
     });
     // 前の版は、風鈴なしの速い時間で「ふつう」を上書きしていた。同じ時間は「ふつう」のものではないので消し、計り直す
     if (d.timed !== true) s.stages.forEach((r, i) => { if (s.bare[i].clear && r.best === s.bare[i].best) r.best = 0; });
-    if (d.run && typeof d.run === 'object') s.run = { clear: d.run.clear === true, best: Number(d.run.best) || 0, shards: Number(d.run.shards) || 0, reach: Number.isInteger(d.run.reach) ? Math.min(STAGES.length - 1, Math.max(-1, d.run.reach)) : -1 };
+    if (d.run && typeof d.run === 'object') s.run = { clear: d.run.clear === true, best: num(d.run.best, 35999), shards: Math.floor(num(d.run.shards, STAGES.length * 3)), reach: Number.isInteger(d.run.reach) ? Math.min(STAGES.length - 1, Math.max(-1, d.run.reach)) : -1 };
     if (RULES.includes(d.rule)) s.rule = d.rule;
     for (const k of ['music', 'sfx'] as const) if (typeof d[k] === 'number') s[k] = Math.min(1, Math.max(0, d[k]));
     if (typeof d.calm === 'boolean') s.calm = d.calm;

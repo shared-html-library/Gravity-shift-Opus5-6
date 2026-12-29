@@ -65,6 +65,11 @@ test('保存: 前の版の記録を読み込め、壊れた値は捨てる', () 
   assert.equal(readSave('{"rule":"x","run":{"reach":99},"bare":3}').rule, 'normal'); assert.deepEqual(readSave('こわれた'), emptySave());
   const s = emptySave(); s.rule = 'flawless'; recordRun(s, 5, true, 200, 12); assert.deepEqual(readSave(JSON.stringify(s)), s);
 });
+test('保存: 細工された値を画面に出さない', () => {
+  const evil = '"><img src=x onerror=alert(1)>', r = { clear: true, best: 1e999, shards: [evil] };
+  const s = readSave(`{"rule":${JSON.stringify(evil)},"last":${JSON.stringify(evil)},"music":${JSON.stringify(evil)},"timed":true,"stages":[{"clear":true,"best":1e999},${JSON.stringify({ ...r, best: evil })},{"clear":true,"best":-5},{"clear":true,"best":1e30}],"run":{"clear":true,"best":1e999,"shards":1e30,"reach":1e30}}`);
+  assert.deepEqual(s.stages.slice(0, 4).map((q) => q.best), [0, 0, 0, 35999]); assert.deepEqual(s.run, { clear: true, best: 0, shards: 18, reach: 5 }); assert.ok(!JSON.stringify(s).includes('<'));
+});
 test('豆皿: 条件を満たしたときだけ手に入る', () => {
   const s = emptySave(), have = (): string => earned(s).map(Number).join('').replace(/(...)(?=.)/g, '$1 '); assert.equal(have(), '000 000 000');
   recordStage(s, 'normal', 0, 50, [true, true, true]); assert.equal(have(), '100 000 000');

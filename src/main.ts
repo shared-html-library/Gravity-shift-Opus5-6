@@ -195,8 +195,8 @@ await Promise.all([game.load().then(grow), document.fonts.load('20px Tsugu').the
 fit();
 const wantRule = q.get('rule') as Rule | null;
 if (wantRule && RULES.includes(wantRule)) save.rule = wantRule;
-const first = q.get('stage');
-if (first) { save.last = Number(first) - 1; play(save.last); } else { game.start(save.last, 'title'); ui.show('title'); }
+const first = Number(q.get('stage')) - 1;
+if (STAGES[first]) { save.last = first; play(first); } else { game.start(save.last, 'title'); ui.show('title'); }
 sound.play(STAGES[save.last].world);
 await game.ready();
 fill.setAttribute('y', '0');

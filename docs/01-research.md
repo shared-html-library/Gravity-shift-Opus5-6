@@ -69,6 +69,7 @@
 - 陶磁器や金継ぎを題材にした小規模作品は既にある: [Kintsugi](https://maya999.itch.io/kintsugi)(陶磁器の世界で体の部品を集める)、[Sugi: On A Roll](https://baradoros.itch.io/sugi-on-a-roll)(陶器のキャラが転がる)、[Kintsugi Duel](https://binding-bench.itch.io/kintsugi-duel)(格闘)。説明文では、鳥の主人公も重力反転もない。画像は未比較。題材の共通は避けられないが、**体の部品集め、転がる移動、人型の陶器人形は使わない**。
 - 避ける表現: 器に顔を付けたキャラクター(Cuphead、美女と野獣のポット)、筆の尾で描く動物(大神)。
 - 特許: 重力反転で見つかったのは [US20210146245A1](https://patents.google.com/patent/US20210146245A1/en)。請求項1は端末の動き・傾きのセンサーが要件で、本作はセンサーを使わない。1991年のMetal Stormに、ボタンで床と天井を入れ替える先例がある([Wikipedia](https://en.wikipedia.org/wiki/Metal_Storm_(video_game)))。網羅的な調査ではない。
+- 作品名: 「Gravity Shift」という題名のゲームは、[Steam](https://store.steampowered.com/app/4446930/Gravity_Shift/)、[Epic Games Store](https://store.epicgames.com/p/gravity-shift-dd3d9e)、itch.io([例](https://panopticon-games.itch.io/gravity-shift))などに複数ある(2026-12-30に検索)。同じ名の商標登録は、Web検索では見つからなかった。各国の商標データベースは調べていない。有料化や商標出願をするなら、改名か専門家の確認が要る。
 
 ## 6. 制作中に足した調査(2026-12-29)
 
