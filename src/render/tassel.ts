@@ -122,7 +122,7 @@ export class Tassel {
     this.tuft.rotation.z = Math.atan2(e.y - d.y, e.x - d.x) + Math.PI / 2;
     this.threads.forEach((m, i) => {
       const a = i / 6 * Math.PI * 2 + 0.4;
-      const open = 0.20 + this.spread * 0.60;
+      const open = 0.16 + this.spread * 0.26;
       m.rotation.set(-Math.sin(a) * open, 0, Math.cos(a) * open);
       m.scale.setScalar(1 + this.spread * 0.12);
     });

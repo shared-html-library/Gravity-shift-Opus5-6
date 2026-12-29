@@ -22,8 +22,8 @@ class Spring {
 const POSE = {
   pitch: [0, 5.5, 0.75], neck: [0, 6, 0.7], headPitch: [0, 7, 0.7], headYaw: [0, 9, 0.9], headRoll: [0, 7, 0.8],
   open: [0, 6.5, 0.7], lift: [0, 9, 0.75], fan: [0, 6, 0.7], tailPitch: [0, 4.5, 0.45], tailFan: [0, 5, 0.55],
-  crest: [0, 4.2, 0.38], jaw: [0, 11, 0.9], eye: [1, 14, 1], stretch: [0, 6.2, 0.42], bob: [0, 12, 1],
-  lx: [0, 13, 1], ly: [0, 13, 1], rx: [0, 13, 1], ry: [0, 13, 1], footPitch: [0, 10, 0.9], happy: [0, 14, 1],
+  crest: [0, 4.2, 0.38], jaw: [0, 11, 0.9], eye: [1, 14, 1], stretch: [0, 6.2, 0.42], bob: [0, 16, 1],
+  lx: [0, 20, 1], ly: [0, 20, 1], rx: [0, 20, 1], ry: [0, 20, 1], footPitch: [0, 10, 0.9], lp: [0, 18, 1], rp: [0, 18, 1], happy: [0, 14, 1],
 } as const;
 type Key = keyof typeof POSE;
 
@@ -52,9 +52,9 @@ export class BirdAnimator {
   facing: 1 | -1 = 1;
   private s = {} as Record<Key, Spring>;
   private bird: BirdModel;
-  private roll = new Spring(0, 3.6, 0.72);
+  private roll = new Spring(0, 3.9, 0.58);
   private rollTo = 0;
-  private yaw = new Spring(-YAW, 5, 0.85);
+  private yaw = new Spring(-YAW, 8, 0.9);
   private stride = 0;
   private t = 0;
   private modeT = 0;
@@ -64,6 +64,7 @@ export class BirdAnimator {
   private blink = { next: 2, t: 1 };
   private act = { kind: '', t: 0, next: 5 };
   private flipT = 9;
+  private hold = 0;
   private landT = 9;
   private jumpT = 9;
   private gravity: 1 | -1 = 1;
@@ -89,7 +90,7 @@ export class BirdAnimator {
     this.roll.set(this.rollTo);
     this.yaw.set(this.yawTarget());
     this.flipT = this.landT = this.jumpT = 9;
-    this.air = 0;
+    this.air = this.hold = 0;
     this.root.position.set(x, y, 0);
     this.bird.group.rotation.set(0, this.yaw.x, this.roll.x, 'ZYX');
     this.root.updateMatrixWorld(true);
@@ -106,8 +107,8 @@ export class BirdAnimator {
     if (e.type === 'flip' || e.type === 'zoneflip') {
       this.flipT = 0;
       this.rollTo -= Math.PI * this.facing;
-      this.roll.v = -this.facing * 16;
-      s.stretch.v -= 5; s.jaw.x = 1; s.crest.v += 16; s.tailFan.v += 12;
+      // 操作は待たせず、絵だけ最初の2コマで縮めて「ため」を見せる
+      s.stretch.x = -0.20; s.stretch.v = -1.5; this.hold = 0.034; s.jaw.x = 1; s.crest.v += 16; s.tailFan.v += 12;
     }
     if (e.type === 'land') {
       const k = Math.min(1, e.speed / 20);
@@ -135,27 +136,32 @@ export class BirdAnimator {
     // ---- 目標の姿勢 ----
     const o: Record<Key, number> = {
       pitch: 0, neck: 0, headPitch: 0, headYaw: 0, headRoll: 0, open: 0, lift: 0, fan: 0, tailPitch: 0, tailFan: 0.12,
-      crest: 0, jaw: 0, eye: 1, stretch: 0, bob: 0, lx: 0, ly: 0, rx: 0, ry: 0, footPitch: 0, happy: 0,
+      crest: 0, jaw: 0, eye: 1, stretch: 0, bob: 0, lx: 0, ly: 0, rx: 0, ry: 0, footPitch: 0, lp: 0, rp: 0, happy: 0,
     };
     const foot = (ph: number): [number, number] => {
       // 接地側はまっすぐ後ろへ、戻す側は弧を描いて前へ
-      const c = Math.cos(ph), up2 = Math.sin(ph);
-      return [0.02 + 0.175 * c, up2 > 0 ? 0.125 * up2 : 0.0];
+      const c = Math.cos(ph), k = Math.max(0, (Math.sin(ph) + 0.35) / 1.35);
+      return [0.03 + 0.27 * c, 0.17 * k];
     };
     if (!air) {
       if (run > 0.05) {
-        this.stride += speed * dt * (Math.PI * 2 / 1.55);
+        this.stride += speed * dt * (Math.PI * 2 / 2.15);
         const ph = this.stride;
         const [lx, ly] = foot(ph), [rx, ry] = foot(ph + Math.PI);
         o.lx = lx * run; o.ly = ly * run; o.rx = rx * run; o.ry = ry * run;
-        const b = Math.sin(ph * 2 + 0.6);
-        o.pitch = -0.27 * run - 0.06 * b;
-        o.bob = (0.030 + 0.034 * b) * run;
-        // 鳥は体が揺れても頭の高さを保つ
-        o.neck = 0.14 - 0.08 * b; o.headPitch = 0.13 + 0.10 * b;
-        o.open = 0.42 + 0.06 * b; o.lift = 0.10 + 0.20 * b; o.fan = 0.25;
-        o.tailPitch = 0.10 * Math.sin(ph * 2 - 0.9) + 0.06; o.crest = 0.28;
-        o.footPitch = 0;
+        // 片足が着くたびに沈み、蹴って浮く。両足が離れる瞬間がいちばん高い
+        const wave = (lag: number): number => Math.cos(ph * 2 - lag);
+        o.bob = (0.040 + 0.068 * wave(0)) * run;
+        o.stretch = 0.105 * wave(-0.5) * run;
+        o.pitch = (-0.36 - 0.09 * wave(0.4)) * run;
+        // 頭、とさか、尾、翼は、体より少しずつ遅れて付いてくる
+        o.neck = 0.15 + 0.10 * wave(1.3); o.headPitch = 0.17 + 0.13 * wave(1.7);
+        o.crest = 0.36 + 0.26 * wave(2.2);
+        o.open = 0.62 + 0.10 * wave(1); o.lift = 0.22 + 0.50 * wave(1.5); o.fan = 0.45;
+        o.tailPitch = 0.10 + 0.20 * wave(2.0); o.tailFan = 0.22;
+        // 着くときは爪先が上がり、蹴った後は垂れる
+        const toe = (q: number): number => 0.42 * Math.cos(q) - 0.55 * Math.max(0, Math.sin(q - 0.9));
+        o.lp = toe(ph) * run; o.rp = toe(ph + Math.PI) * run;
       } else {
         const br = Math.sin(this.t * 2.3);
         o.stretch = 0.012 * br; o.open = 0.02 + 0.015 * br; o.neck = 0.02 * br; o.crest = 0.03 * br;
@@ -196,8 +202,7 @@ export class BirdAnimator {
     // ---- ばねを通して骨へ ----
     const v = {} as Record<Key, number>;
     for (const k of Object.keys(POSE) as Key[]) v[k] = s[k].to(o[k], dt);
-    this.roll.to(this.rollTo, dt);
-    this.yaw.to(this.yawTarget(), dt);
+    if (this.hold > 0) { this.hold -= dt; if (this.hold <= 0) { this.roll.v = -this.facing * 17; s.stretch.v += 4.5; } } else { this.roll.to(this.rollTo, dt); this.yaw.to(this.yawTarget(), dt); }
     this.apply(p, v, dt);
   }
 
@@ -286,8 +291,8 @@ export class BirdAnimator {
       b[`tail${i}`].rotation.z = (i - 1) * (v.tailFan - 0.12) * 0.42 + v.tailPitch * 0.35;
       b[`crest${i}`].rotation.z = v.crest * (0.75 + i * 0.22);
     }
-    this.leg('L', v.lx, v.ly - v.bob, v.footPitch);
-    this.leg('R', v.rx, v.ry - v.bob, v.footPitch);
+    this.leg('L', v.lx, v.ly - v.bob, v.footPitch + v.lp);
+    this.leg('R', v.rx, v.ry - v.bob, v.footPitch + v.rp);
 
     this.root.updateMatrixWorld(true);
     // 紐は首の後ろから出す
@@ -305,14 +310,18 @@ export class BirdAnimator {
   private leg(tag: 'L' | 'R', fx: number, fy: number, pitch: number): void {
     const b = this.bird.bones;
     const tx = -0.01 + fx - HIP.x, ty = -0.470 + fy - HIP.y;
-    const d = THREE.MathUtils.clamp(Math.hypot(tx, ty), 0.07, (L1 + L2) * 0.995);
+    // 大股のときは脚を少し伸ばす。漫画の誇張で、足が地面から離れて滑るのを防ぐ
+    const raw = Math.hypot(tx, ty), sc = THREE.MathUtils.clamp(raw / ((L1 + L2) * 0.98), 1, 1.5), l1 = L1 * sc, l2 = L2 * sc;
+    const d = THREE.MathUtils.clamp(raw, 0.07, (l1 + l2) * 0.995);
     const base = Math.atan2(ty, tx);
-    const a = Math.acos(THREE.MathUtils.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
+    const a = Math.acos(THREE.MathUtils.clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
     const t1 = base - a;
-    const kx = Math.cos(t1) * L1, ky = Math.sin(t1) * L1;
+    const kx = Math.cos(t1) * l1, ky = Math.sin(t1) * l1;
     const ex = Math.cos(base) * d, ey = Math.sin(base) * d;
     const t2 = Math.atan2(ey - ky, ex - kx);
     const r1 = t1 - A1, r2 = t2 - A2 - r1;
+    b[`thigh${tag}`].scale.setScalar(sc);
+    b[`foot${tag}`].scale.setScalar(1 / sc);
     b[`thigh${tag}`].rotation.z = r1;
     b[`shin${tag}`].rotation.z = r2;
     b[`foot${tag}`].rotation.z = pitch - r1 - r2;

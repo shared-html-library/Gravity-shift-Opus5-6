@@ -40,8 +40,8 @@ export class Fx {
             vec2 p = vP; float d = max(max(-p.y - 0.62, p.x * 0.86 + p.y * 0.5 - 0.5), -p.x * 0.7 + p.y * 0.62 - 0.55);
             a = 1.0 - smoothstep(-w, w, d); c = mix(c, vec3(1.0), smoothstep(-0.20, -0.08, d) * 0.55); a *= 1.0 - smoothstep(0.75, 1.0, vT);
           } else if (vK < 2.5) { /* 笛の音の波紋 */
-            float th = 0.16 * (1.0 - vT) + 0.012;
-            float g = 0.0; for (int i = 0; i < 2; i++) { float q = 0.92 - float(i) * 0.24 * (0.4 + vT); g = max(g, (1.0 - smoothstep(th * 0.5, th * 0.5 + w * 1.5, abs(r - q))) * (i == 0 ? 1.0 : 0.55)); }
+            float th = 0.10 * (1.0 - vT) + 0.012;
+            float g = 0.0; g = 1.0 - smoothstep(th * 0.5, th * 0.5 + w * 1.5, abs(r - 0.92));
             a = g * (1.0 - vT * vT);
           } else if (vK < 3.5) {
             a = (1.0 - smoothstep(0.35, 1.0, abs(vP.y))) * (1.0 - vT) * smoothstep(-1.0, 0.7, vP.x) * (1.0 - smoothstep(0.9, 1.0, vP.x)) * 0.85;

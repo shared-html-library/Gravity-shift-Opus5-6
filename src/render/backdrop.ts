@@ -30,6 +30,9 @@ function noiseTexture(): THREE.Texture {
   return t;
 }
 
+/** 1ステージに1つ2つ置く、画面いっぱいの大きな器 */
+export interface Landmark { x: number; name: string; h: number; up?: boolean; dy?: number }
+
 let noise: THREE.Texture | null = null;
 const cache = new Map<string, THREE.Texture>();
 
@@ -39,16 +42,16 @@ export class Backdrop {
   private center = { value: new THREE.Vector2() };
   private sky: THREE.Mesh;
 
-  constructor(world: World, x0: number, x1: number, seed: number) {
+  constructor(world: World, x0: number, x1: number, seed: number, sun: [number, number, number], landmarks: Landmark[]) {
     noise ??= noiseTexture();
     const p = PALETTES[world];
     const shared = { ...light, uNoise: { value: noise }, uFlip: this.flip, uCam: this.center };
     this.sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false,
-      uniforms: { ...shared, uA: { value: col(p.skyTop) }, uB: { value: col(p.skyMid) }, uC: { value: col(p.skyLow) }, uSun: { value: col(p.sun) }, uAspect: { value: 1 } },
+      uniforms: { ...shared, uA: { value: col(p.skyTop) }, uB: { value: col(p.skyMid) }, uC: { value: col(p.skyLow) }, uSun: { value: col(p.sun) }, uAspect: { value: 1 }, uDisc: { value: new THREE.Vector3(...sun) } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }',
       fragmentShader: /* glsl */ `
-        uniform vec3 uA, uB, uC, uSun; uniform sampler2D uNoise; uniform float uTime, uFlip, uAspect; uniform vec2 uCam; varying vec2 vUv;
+        uniform vec3 uA, uB, uC, uSun; uniform sampler2D uNoise; uniform float uTime, uFlip, uAspect; uniform vec2 uCam; uniform vec3 uDisc; varying vec2 vUv;
         void main() {
           float y = vUv.y + uCam.y * 0.006;
           vec2 q = vec2(vUv.x * uAspect, vUv.y);
@@ -59,8 +62,8 @@ export class Backdrop {
           vec3 c = mix(uC, uB, smoothstep(0.02, 0.46, t));
           c = mix(c, uA, smoothstep(0.42, 1.02, t));
           /* 大きな日輪(夜は月)。釉のたまりのような縁 */
-          vec2 s = (vUv - vec2(0.68 - uCam.x * 0.0009, 0.66 - uCam.y * 0.008)) * vec2(uAspect, 1.0);
-          float d = length(s) / min(1.0, 0.35 + uAspect * 0.5);
+          vec2 s = (vUv - vec2(uDisc.x - uCam.x * 0.0012, uDisc.y - uCam.y * 0.008)) * vec2(uAspect, 1.0);
+          float d = length(s) / (min(1.0, 0.35 + uAspect * 0.5) * uDisc.z);
           c = mix(c, uSun, (1.0 - smoothstep(0.150, 0.154, d)) * (0.62 + 0.25 * f2));
           c = mix(c, uSun, smoothstep(0.012, 0.0, abs(d - 0.185)) * 0.20);
           c += uSun * exp(-d * 4.2) * 0.13;
@@ -92,15 +95,18 @@ export class Backdrop {
       const spread = 1 - L.z / 40;
       const items = new Map<string, number[][]>();
       const mid = (x0 + x1) / 2, half = (x1 - x0) / 2 + 26 * spread;
-      const pick = [...NAMES].sort(() => rnd() - 0.5).slice(0, 5);
+      const pick = [...NAMES].sort(() => rnd() - 0.5).slice(0, 5), hang = pick.filter((n) => n !== 'broken' && n !== 'stack');
       let last = '';
       for (const side of [-1, 1]) for (let x = -half + rnd() * L.gap; x < half; x += L.gap * (0.65 + rnd() * 0.8)) {
-        let name = pick[Math.floor(rnd() * pick.length)];
-        if (name === last) name = pick[(pick.indexOf(name) + 1) % pick.length];
+        const from = side > 0 ? hang : pick;
+        let name = from[Math.floor(rnd() * from.length)];
+        if (name === last) name = from[(from.indexOf(name) + 1) % from.length];
         last = name;
         const key = `${world}_${name}${side > 0 ? '_up' : ''}`;
         const size = SIZES[key];
         if (!size) continue;
+        // 見せ場の前後は、ほかの器を退かせて間を空ける
+        if (landmarks.some((m) => Math.abs((mid + x) - m.x) < (li === 2 ? 11 : 24) * (li === 0 ? 1.6 : 1))) continue;
         const h = L.size[0] + rnd() * (L.size[1] - L.size[0]);
         const scale = name === 'broken' || name === 'moon' ? 0.72 : 1;
         const H = h * scale, W = H * size.w / size.h;
@@ -108,6 +114,10 @@ export class Backdrop {
         const list = items.get(key) ?? [];
         list.push([mid + x, side * (L.y + sink - H / 2), W, H, L.fog + (rnd() - 0.5) * 0.08]);
         items.set(key, list);
+      }
+      if (li === 1) for (const m of landmarks) {
+        const key = `${world}_${m.name}${m.up ? '_up' : ''}`, size = SIZES[key], W = m.h * size.w / size.h;
+        items.set(key, [...(items.get(key) ?? []), [m.x, (m.up ? 1 : -1) * (L.y + m.h * 0.10 - m.h / 2) + (m.dy ?? 0), W, m.h, 0.26]]);
       }
       for (const [key, list] of items) {
         if (!cache.has(key)) cache.set(key, loadTexture(`textures/bg/${key}.webp`));

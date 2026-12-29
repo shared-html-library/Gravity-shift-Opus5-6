@@ -76,7 +76,7 @@ export class Game {
       const p = PALETTES[def.world];
       light.uKeyCol.value.set(p.key); light.uSky.value.set(p.amb); light.uGround.value.set(p.ground); light.uFog.value.set(p.fog);
       const xs = def.platforms.flatMap((q) => [q.x - q.w / 2, q.x + q.w / 2]);
-      this.back = new Backdrop(def.world, Math.min(...xs), Math.max(...xs), index + 3);
+      this.back = new Backdrop(def.world, Math.min(...xs), Math.max(...xs), index + 3, def.sun, def.landmarks);
       this.scene.add(this.back.group);
     } else { this.view!.dispose(); this.scene.remove(this.view!.group); }
     this.view = new StageView(def);
@@ -137,9 +137,9 @@ export class Game {
     switch (e.type) {
       case 'jump': fx.puff(p.x, p.y - 0.5 * g, 6, 0, g, dust, 0.8); break;
       case 'flip': case 'zoneflip': {
-        fx.ring(p.x, p.y, pal.rim, 2.1, 0.36); fx.ring(p.x, p.y, MEANING.gold, 1.25, 0.28);
+        fx.ring(p.x, p.y, pal.rim, 2.3, 0.36, -0.9);
         fx.puff(p.x, p.y + 0.5 * g, 5, 0, -g, dust, 0.9);
-        for (let i = 0; i < 3; i++) fx.emit(4, { x: p.x + 0.5 * this.anim.facing, y: p.y - 0.2 * g, z: 0.9, vx: this.anim.facing * (1.2 + i * 0.9), vy: -g * (2.2 - i * 0.7), drag: 1.8, s0: 0.10, s1: 0.20, life: 0.6 + i * 0.08, rot: (i - 1) * 0.25, color: i === 1 ? MEANING.gold : '#ffffff' });
+        for (let i = 0; i < 3; i++) fx.emit(4, { x: p.x + 0.5 * this.anim.facing, y: p.y - 0.2 * g, z: -0.8, vx: -this.anim.facing * (0.4 + i * 0.7), vy: -g * (2.2 - i * 0.7), drag: 1.8, s0: 0.10, s1: 0.20, life: 0.6 + i * 0.08, rot: (i - 1) * 0.25, color: i === 1 ? MEANING.gold : '#ffffff' });
         // 笛の音で、辺りの花と鐘がいっせいに揺れる
         sway.uGust.value = 1;
         this.rig.kick(-g * 6.5);

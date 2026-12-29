@@ -22,7 +22,7 @@ export class CameraRig {
   get viewHeight(): number { return Math.min(25, Math.max(12.4, 11.4 / this.aspect)); }
 
   snap(x: number, y: number, g: number, facing = 1): void { this.look = 1.7 * facing; this.x = x + this.look; this.y = this.yFor(y, g); this.vx = 0; this.h = this.viewHeight; }
-  private yFor(y: number, g: number): number { return y * 0.34 - g * 0.35; }
+  private yFor(y: number, g: number): number { return y * 0.45 - g * 0.30; }
   kick(v: number): void { if (!this.calm) this.kickV += v; }
   bump(z: number): void { if (!this.calm) this.zoom = Math.max(this.zoom, z); }
   hit(s: number): void { if (!this.calm) this.shake = Math.max(this.shake, s); }

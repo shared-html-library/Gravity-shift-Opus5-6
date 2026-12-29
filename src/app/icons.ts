@@ -14,26 +14,14 @@ export const shardIcon = (on: boolean): string => svg(on
   ? '<path d="M24 4l10 14 5 20-14 6-15-5 4-19z" fill="#f2b632" stroke="#8a5a08" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 4l-1 19 16 15M23 23l-13 16" fill="none" stroke="#fff3cf" stroke-width="2.5" stroke-linejoin="round"/>'
   : '<path d="M24 4l10 14 5 20-14 6-15-5 4-19z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="4 4"/>', '0 0 48 48', 'shard');
 
-const INK = '#1f3f8f';
-/** 器6つ。輪郭、胴の帯、割れ目3本 */
-const POTS: { d: string; band: string; crack: string[] }[] = [
-  { d: 'M22 52h76c0 34-14 52-26 58v8H48v-8C36 104 22 86 22 52z', band: 'M20 62h80M27 84h66', crack: ['M44 50l8 18-9 14 7 16', 'M82 50l-6 14 9 12-10 22', 'M60 50l-2 22 8 12-3 32'] },
-  { d: 'M48 14h24c-2 20 0 30 12 42 14 14 14 40-4 58v6H40v-6C22 96 22 70 36 56c12-12 14-22 12-42z', band: 'M44 34h32M27 74h66M30 98h60', crack: ['M52 14l6 24-10 18 8 18', 'M90 72l-18 10 6 18-12 20', 'M30 92l16-6 8 16'] },
-  { d: 'M36 22h48l-4 14c20 8 26 26 22 46-3 16-12 28-22 32v6H40v-6c-10-4-19-16-22-32-4-20 2-38 22-46z', band: 'M40 36h40M19 62h82M22 88h76', crack: ['M48 22l4 22-12 14 10 22', 'M84 42l-12 18 12 16-6 24', 'M22 86l22 4 10 22'] },
-  { d: 'M44 12h32v24c18 6 28 22 28 42 0 22-14 36-28 40v4H44v-4c-14-4-28-18-28-40 0-20 10-36 28-42z', band: 'M42 26h36M18 66h84M20 92h80', crack: ['M56 12l-4 28 12 12-8 24', 'M98 60l-22 8 4 20-10 12', 'M20 90l22-4 6 24'] },
-  { d: 'M50 12h20l-2 22c14 4 18 12 16 22-2 8-6 10-6 14 14 6 22 16 20 30-1 10-6 16-14 20H36c-8-4-13-10-14-20-2-14 6-24 20-30 0-4-4-6-6-14-2-10 2-18 16-22z', band: 'M48 26h24M38 50h44M22 96h76', crack: ['M58 12l4 24-14 14 12 20', 'M96 90l-20 2-6 28', 'M44 68l4 22-18 14'] },
-  { d: 'M14 46h92c-2 40-22 58-32 64v10H46v-10C36 104 16 86 14 46z', band: 'M14 58h92M24 86h72', crack: ['M36 46l8 20-10 14 14 20', 'M88 46l-10 22 12 10-18 22', 'M62 46l-6 26 10 14-4 34'] },
-];
-const FILL = ['#fbfaf1', '#fbfaf1', '#e9d3a0', '#e9d3a0', '#1a2350', '#1a2350'], BAND = [INK, INK, '#5b6f2c', '#5b6f2c', '#9fb9ff', '#9fb9ff'];
-/** state: 閉=まだ焼いていない / 開=遊べる / 済=焼き上がり */
+/** 棚の器。背景と同じ、造形した器の画像を使う。割れ目は取った欠片のぶんだけ金で継がれる */
+const POTS = ['1_jar', '1_bottle', '2_jar', '2_gourd', '3_bottle', '3_jar'];
+const CRACKS = ['M38 -4l5 26-9 16 11 20-6 18 7 30', 'M104 34l-24 9-7 20 12 14-9 34', 'M-4 78l24-9 13 11 20-13 16 15 14-7'];
+/** state: locked=まだ影だけ / open=素焼き / clear=焼き上がり */
 export function pot(i: number, state: 'locked' | 'open' | 'clear', shards: boolean[]): string {
-  const p = POTS[i];
-  if (state === 'locked') return svg(`<path d="${p.d}" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="6 7" stroke-linejoin="round" opacity=".55"/>`, '0 0 120 128', 'pot');
-  const fill = state === 'clear' ? FILL[i] : '#d9c3ab', band = state === 'clear' ? BAND[i] : '#a88462';
-  return svg(`<defs><clipPath id="pot${i}"><path d="${p.d}"/></clipPath></defs><path d="${p.d}" fill="${fill}"/><g clip-path="url(#pot${i})">
-    <path d="${p.band}" stroke="${band}" stroke-width="7" fill="none"/><path d="M96 0c10 40 4 100-26 130h60V0z" fill="#12244f" opacity=".13"/><path d="M36 60c-2 18 2 30 8 40" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".75"/>
-    ${p.crack.map((c, k) => `<path d="${c}" fill="none" stroke="${shards[k] ? '#e8a620' : state === 'clear' ? (i > 3 ? '#5e6fae' : '#8b98b5') : '#b69678'}" stroke-width="${shards[k] ? 4.5 : 1.8}" stroke-linejoin="round" stroke-linecap="round"/>`).join('')}
-    </g><path d="${p.d}" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>`, '0 0 120 128', 'pot');
+  const url = `${import.meta.env.BASE_URL}textures/bg/${POTS[i]}.webp`;
+  const lines = state === 'locked' ? '' : `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="-webkit-mask-image:url(${url});mask-image:url(${url})">${CRACKS.map((c, k) => (shards[k] ? `<path d="${c}" class="gold0"/><path d="${c}" class="gold1"/>` : `<path d="${c}" class="crack"/>`)).join('')}</svg>`;
+  return `<span class="pot ${state}"><span class="body"><img src="${url}" alt="" draggable="false">${lines}</span></span>`;
 }
 
 // 題字。Λ と V は同じ形を返したもの

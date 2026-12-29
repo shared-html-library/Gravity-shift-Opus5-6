@@ -6,6 +6,10 @@ export interface CheckpointDef { x: number; /** 立つ面の高さ */ y: number;
 export interface StageDef extends LevelDef {
   world: World;
   name: string;
+  /** 日輪の位置(画面の割合)と大きさ */
+  sun: [number, number, number];
+  /** 画面いっぱいの大きな器。進んだ実感の目印になる */
+  landmarks: { x: number; name: string; h: number; up?: boolean; dy?: number }[];
   /** -1 なら、ゴールの門は天井から下がる */
   goalG?: -1;
   checkpoints: CheckpointDef[];
@@ -32,7 +36,7 @@ const G = (x: number, y0: number, y1: number, w = 3): ZoneDef => ({ x, y: (y0 + 
 
 export const STAGES: StageDef[] = [
   {
-    world: 1, name: 'はじめの一吹き',
+    world: 1, name: 'はじめの一吹き', sun: [0.72, 0.68, 1], landmarks: [{ x: 57, name: 'moon', h: 30 }, { x: 135, name: 'broken', h: 24 }],
     start: { x: -8, y: -2.4 }, goal: { x: 153, y: -0.9, width: 2, height: 3 },
     platforms: [
       F(-16, 8, -3, 1.6),
@@ -58,7 +62,7 @@ export const STAGES: StageDef[] = [
     ],
   },
   {
-    world: 1, name: 'さかさの庭',
+    world: 1, name: 'さかさの庭', sun: [0.34, 0.60, 0.7], landmarks: [{ x: 48, name: 'jar', h: 32, up: true }, { x: 112, name: 'gourd', h: 34 }],
     start: { x: -7, y: -2.4 }, goal: { x: 146, y: -1.5, width: 2, height: 3 },
     platforms: [
       F(-16, 10, -3, 1.6), C(8, 22, 3.2), F(18.5, 44, -3, 1.6),
@@ -74,7 +78,7 @@ export const STAGES: StageDef[] = [
     hints: [],
   },
   {
-    world: 2, name: '窯の口',
+    world: 2, name: '窯の口', sun: [0.80, 0.30, 1.7], landmarks: [{ x: 36, name: 'jar', h: 34 }, { x: 98, name: 'group', h: 26 }],
     start: { x: -7, y: -2.4 }, goal: { x: 154, y: -1.5, width: 2, height: 3 },
     platforms: [
       F(-16, 30, -3, 1.6), C(6, 30, 3.4),
@@ -95,7 +99,7 @@ export const STAGES: StageDef[] = [
     hints: [],
   },
   {
-    world: 2, name: '火のまわり道',
+    world: 2, name: '火のまわり道', sun: [0.30, 0.74, 0.62], landmarks: [{ x: 52, name: 'bottle', h: 36 }, { x: 110, name: 'broken', h: 28 }],
     start: { x: -7, y: -2.4 }, goal: { x: 163, y: -1.1, width: 2, height: 3 },
     platforms: [
       F(-16, 8, -3, 1.6), M(F(9.6, 14, -2.6, 1), { dx: 0, dy: 1.8, speed: 1.3 }),
@@ -115,7 +119,7 @@ export const STAGES: StageDef[] = [
     hints: [],
   },
   {
-    world: 3, name: '星の斑',
+    world: 3, name: '星の斑', sun: [0.76, 0.74, 0.75], landmarks: [{ x: 18, name: 'broken', h: 30 }, { x: 118, name: 'moon', h: 34 }],
     start: { x: -7, y: -2.4 }, goal: { x: 156, y: -1.5, width: 2, height: 3 },
     platforms: [
       F(-16, 8, -3, 1.6),
@@ -131,7 +135,7 @@ export const STAGES: StageDef[] = [
     hints: [],
   },
   {
-    world: 3, name: '空へ落ちる', goalG: -1,
+    world: 3, name: '空へ落ちる', sun: [0.66, 0.62, 1.9], landmarks: [{ x: 73, name: 'gourd', h: 36 }, { x: 166, name: 'group', h: 26 }], goalG: -1,
     start: { x: -7, y: -2.4 }, goal: { x: 176, y: 2.7, width: 2, height: 3 },
     platforms: [
       F(-16, 6, -3, 1.6), C(8, 14, 3.2), F(15.5, 20.5, -3), C(22, 27.5, 3.2), F(28.5, 60, -3, 1.6), C(36, 60, 3.4),

@@ -132,11 +132,11 @@ export class StageView {
       }
     }
     const g = merge(list);
-    if (g) this.group.add(new THREE.Mesh(g, propMaterial(0.8, '', 0.42)));
+    if (g) this.group.add(new THREE.Mesh(g, propMaterial(0.8, '', 0.60)));
   }
 
   private hazards(): void {
-    const red = MEANING.danger, clay = '#ffe9d6', tip = '#ff6a3d';
+    const red = '#a3160f', clay = '#ffe9d6', tip = '#ff7a48';
     const still: THREE.BufferGeometry[] = [];
     const mat = propMaterial(0.8, 'c += vC * 0.16;');
     (this.def.hazards ?? []).forEach((h, i) => {
@@ -180,12 +180,17 @@ export class StageView {
           float outer = 1.0 - smoothstep(wd - 0.05, wd, x), mid = 1.0 - smoothstep(wd * 0.66 - 0.04, wd * 0.66, x), core = 1.0 - smoothstep(wd * 0.30 - 0.04, wd * 0.30, x);
           vec3 c = mix(vec3(0.74, 0.055, 0.02), vec3(1.0, 0.27, 0.04), mid); c = mix(c, vec3(1.0, 0.86, 0.52), core);
           float a = outer;
+          /* 休んでいる間も、上下の口に種火が残る。点く直前には舌を伸ばして知らせる */
+          float fromEnd = uSize.y * 0.5 - abs(y), len = mix(0.42, 1.25, uWarn) * (0.80 + 0.35 * ns(vec2(uTime * 7.0, uSeed + step(0.0, y) * 7.0)));
+          float pw = 0.25 * sqrt(max(0.0, 1.0 - fromEnd / len)) * step(fromEnd, len), px = abs(vP.x + 0.10 * (ns(vec2(fromEnd * 5.0 - t, uSeed)) - 0.5));
+          float pil = (1.0 - smoothstep(pw - 0.03, pw, px)) * step(0.01, pw) * (1.0 - uOn);
+          c = mix(c, mix(vec3(0.95, 0.24, 0.04), vec3(1.0, 0.80, 0.42), 1.0 - smoothstep(pw * 0.4, pw * 0.5, px)), pil * (1.0 - a)); a = max(a, pil);
           /* 点く前の予告: 細い筋と、走る火の粉 */
           float line = (1.0 - smoothstep(0.02, 0.05, abs(vP.x))) * (0.35 + 0.65 * step(0.5, fract(y * 1.6 - uTime * 5.0)));
           float warn = line * uWarn * (1.0 - uOn);
           c = mix(c, vec3(1.0, 0.42, 0.12), warn * (1.0 - a)); a = max(a, warn);
           /* 消えている間も、通り道が分かる薄い点線 */
-          float idle = (1.0 - smoothstep(0.015, 0.035, abs(vP.x))) * step(0.72, fract(y * 1.2)) * 0.5 * (1.0 - uOn) * (1.0 - uWarn);
+          float idle = (1.0 - smoothstep(0.015, 0.035, abs(vP.x))) * step(0.60, fract(y * 1.2)) * 0.75 * (1.0 - uOn) * (1.0 - uWarn);
           c = mix(c, vec3(0.86, 0.22, 0.10), idle * (1.0 - a)); a = max(a, idle);
           if (a < 0.01) discard; gl_FragColor = vec4(c, a);
           #include <colorspace_fragment>
@@ -323,6 +328,7 @@ export class StageView {
       group.add(bell);
       group.position.set(c.x, c.y, -0.7);
       group.rotation.z = c.g === 1 ? 0 : Math.PI;
+      bell.scale.setScalar(1.5);
       this.group.add(group);
       this.bells.push({ group, bell, strip, mat, lit: false, a: 0, v: 0, x: c.x, y: c.y, g: c.g });
     }
@@ -330,8 +336,8 @@ export class StageView {
 
   private pickups(): void {
     const g = merge([
-      place(plate(0.60, 0.82, 3, MEANING.gold, '#ffe08a', '#fff6df', 0.14), 0, -0.34, 0),
-      place(plate(0.36, 0.50, 8, '#ffffff', '#cfe0ff', MEANING.gold, 0.15), 0.02, -0.24, 0),
+      place(plate(0.66, 0.90, 3, MEANING.gold, '#ffcf55', '#b97a10', 0.16), 0, -0.38, 0),
+      place(plate(0.26, 0.40, 8, '#fff3c8', '#ffe9a6', MEANING.gold, 0.17), 0.02, -0.22, 0),
     ])!;
     const mat = propMaterial(1.3, 'c += vC * 0.22;');
     for (const s of this.def.shards) {
