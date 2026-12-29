@@ -70,7 +70,7 @@ h2 { margin: 0 0 14px; font-weight: 400; font-size: 28px; line-height: 1.25; let
 #bL, #bR { width: 78px; height: 78px; bottom: calc(22px + var(--sb)); }
 #bL { left: calc(20px + var(--sl)); } #bR { left: calc(112px + var(--sl)); }
 #bJ { width: 88px; height: 88px; right: calc(20px + var(--sr)); bottom: calc(20px + var(--sb)); }
-#bF { width: 88px; height: 88px; right: calc(126px + var(--sr)); bottom: calc(46px + var(--sb)); box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 8px var(--china), inset 0 0 0 11px var(--gold), 0 6px 0 rgb(21 43 102 / .25); }
+#bF { width: 88px; height: 88px; right: calc(122px + var(--sr)); bottom: calc(26px + var(--sb)); box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 8px var(--china), inset 0 0 0 11px var(--gold), 0 6px 0 rgb(21 43 102 / .25); }
 #bF.used { opacity: .5; }
 
 /* 中央の陶板 */

@@ -145,14 +145,22 @@ export class Backdrop {
       // 層のあいだに溜まる霧
       const mist = new THREE.Mesh(new THREE.PlaneGeometry(half * 2.4, L.y * 9), new THREE.ShaderMaterial({
         transparent: true, depthWrite: false,
-        uniforms: { ...shared, uFogC: { value: col(p.fog) }, uH: { value: L.y }, uK: { value: 1 / (L.y * 3) }, uS: { value: li } },
+        uniforms: { ...shared, uFogC: { value: col(p.fog) }, uPool: { value: col(p.skyTop) }, uH: { value: L.y }, uK: { value: 1 / (L.y * 3) }, uS: { value: li } },
         vertexShader: 'varying vec2 vP; void main(){ vP = (modelMatrix * vec4(position,1.0)).xy; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position,1.0); }',
-        fragmentShader: `uniform sampler2D uNoise; uniform vec3 uFogC; uniform float uH, uK, uTime, uS; varying vec2 vP;
+        fragmentShader: `uniform sampler2D uNoise; uniform vec3 uFogC, uPool; uniform float uH, uK, uTime, uS; varying vec2 vP;
           void main(){
             float n = texture2D(uNoise, vP * uK * vec2(0.30, 0.75) + vec2(uTime * 0.004 + uS * 0.3, uS * 0.21)).r;
             float e = abs(vP.y) / uH + (n - 0.5) * 0.85;
             float a = smoothstep(0.62, 1.18, e) * 0.92;
-            gl_FragColor = vec4(uFogC * (0.97 + 0.10 * n), a);
+            vec3 c = uFogC * (0.97 + 0.10 * n);
+            /* 縦長の画面で見える上下の余白。釉がたまって濃くなり、流れの筋が残る */
+            float deep = smoothstep(1.15, 2.7, abs(vP.y) / uH);
+            float m = texture2D(uNoise, vP * uK * vec2(0.42, 0.95) + vec2(uTime * 0.003, 0.4)).r + abs(vP.y) / uH * 0.55;
+            float q = m * 6.0, w = fwidth(q) * 1.2, ln = 1.0 - smoothstep(0.045, 0.045 + w, abs(fract(q) - 0.5));
+            float band = floor(q + 0.5) * 0.055;
+            c = mix(c, uPool, clamp(deep * (0.30 + band), 0.0, 0.85));
+            c = mix(c, c * 1.0 + 0.055, ln * deep);
+            gl_FragColor = vec4(c, a);
             #include <colorspace_fragment>
           }`,
       }));

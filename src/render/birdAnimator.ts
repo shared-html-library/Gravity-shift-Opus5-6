@@ -23,7 +23,7 @@ const POSE = {
   pitch: [0, 5.5, 0.75], neck: [0, 6, 0.7], headPitch: [0, 7, 0.7], headYaw: [0, 9, 0.9], headRoll: [0, 7, 0.8],
   open: [0, 6.5, 0.7], lift: [0, 9, 0.75], fan: [0, 6, 0.7], tailPitch: [0, 4.5, 0.45], tailFan: [0, 5, 0.55],
   crest: [0, 4.2, 0.38], jaw: [0, 11, 0.9], eye: [1, 14, 1], stretch: [0, 6.2, 0.42], bob: [0, 16, 1],
-  lx: [0, 20, 1], ly: [0, 20, 1], rx: [0, 20, 1], ry: [0, 20, 1], footPitch: [0, 10, 0.9], lp: [0, 18, 1], rp: [0, 18, 1], spread: [0, 9, 0.75], happy: [0, 14, 1],
+  lx: [0, 20, 1], ly: [0, 20, 1], rx: [0, 20, 1], ry: [0, 20, 1], footPitch: [0, 10, 0.9], lp: [0, 18, 1], rp: [0, 18, 1], spread: [0, 9, 0.75], reach: [0, 8, 0.7], happy: [0, 14, 1],
 } as const;
 type Key = keyof typeof POSE;
 
@@ -112,7 +112,7 @@ export class BirdAnimator {
     }
     if (e.type === 'land') {
       const k = Math.min(1, e.speed / 20);
-      s.stretch.v -= 3.5 + 6.5 * k; this.landT = 0; s.crest.v += 12 * k; s.tailPitch.v += 8 * k; s.lift.v += 9 * k;
+      s.stretch.v -= 4.5 + 9.5 * k; this.landT = 0; s.crest.v += 12 * k; s.tailPitch.v += 8 * k; s.lift.v += 9 * k;
     }
     if (e.type === 'dash') { s.stretch.v += 4; s.crest.v -= 10; }
     if (e.type === 'bonk') s.stretch.v -= 4;
@@ -138,7 +138,7 @@ export class BirdAnimator {
     // ---- 目標の姿勢 ----
     const o: Record<Key, number> = {
       pitch: 0, neck: 0, headPitch: 0, headYaw: 0, headRoll: 0, open: 0, lift: 0, fan: 0, tailPitch: 0, tailFan: 0.12,
-      crest: 0, jaw: 0, eye: 1, stretch: 0, bob: 0, lx: 0, ly: 0, rx: 0, ry: 0, footPitch: 0, lp: 0, rp: 0, spread: 0, happy: 0,
+      crest: 0, jaw: 0, eye: 1, stretch: 0, bob: 0, lx: 0, ly: 0, rx: 0, ry: 0, footPitch: 0, lp: 0, rp: 0, spread: 0, reach: 0, happy: 0,
     };
     const foot = (ph: number): [number, number] => {
       // 接地側はまっすぐ後ろへ、戻す側は弧を描いて前へ
@@ -172,14 +172,15 @@ export class BirdAnimator {
     } else {
       const rise = THREE.MathUtils.smoothstep(up, -4, 7), fall = 1 - rise;
       const flap = Math.sin(this.t * 58);
-      o.pitch = 0.34 * rise - 0.26 * fall;
-      o.neck = 0.10 * rise - 0.10 * fall; o.headPitch = -0.12 * rise + 0.05 * fall;
-      o.stretch = 0.09 * rise + 0.07 * fall;
-      o.open = 0.70 * rise + 0.95 * fall;
-      o.lift = (this.jumpT < 0.10 ? 1.25 : -0.42) * rise + (0.98 + 0.55 * flap) * fall;
+      o.pitch = 0.66 * rise - 0.20 * fall;
+      o.neck = 0.06 * rise - 0.10 * fall; o.headPitch = -0.22 * rise - 0.02 * fall;
+      o.stretch = 0.17 * rise + 0.03 * fall;
+      // 上りは翼を畳んで矢のように。落ちるときは両翼を広げて空気を受ける
+      o.open = 0.30 * rise + 1.0 * fall; o.spread = 0.10 * fall; o.reach = 0.55 * fall;
+      o.lift = (this.jumpT < 0.10 ? 1.25 : -0.42) * rise + (1.02 + 0.30 * flap) * fall;
       o.fan = 0.35 * rise + 0.75 * fall;
-      o.lx = -0.10 * rise + 0.075 * fall; o.ly = 0.055 * rise + 0.03 * fall;
-      o.rx = -0.17 * rise - 0.035 * fall; o.ry = 0.085 * rise + 0.065 * fall;
+      o.lx = -0.20 * rise + 0.14 * fall; o.ly = 0.045 * rise + 0.05 * fall;
+      o.rx = -0.27 * rise - 0.09 * fall; o.ry = 0.085 * rise + 0.07 * fall;
       o.footPitch = -0.75 * rise + 0.30 * fall;
       o.tailPitch = -0.30 * rise + 0.34 * fall; o.tailFan = 0.15 * rise + 0.60 * fall;
       o.crest = 0.36 * rise - 0.55 * fall; o.eye = 1 + 0.10 * fall;
@@ -194,10 +195,13 @@ export class BirdAnimator {
       // 笛を吹いて体を丸め、翼を開いて返る
       const k = 1 - THREE.MathUtils.smoothstep(this.flipT, 0.16, 0.30);
       const m = (key: Key, v: number): void => { o[key] += (v - o[key]) * k; };
-      m('pitch', 0.05); m('neck', 0.24); m('headPitch', 0.24); m('open', 1.0); m('lift', 0.75); m('fan', 0.9); m('tailFan', 0.95);
+      m('pitch', 0.05); m('neck', 0.24); m('headPitch', 0.24); m('open', 1.0); m('lift', 0.75); m('fan', 0.9); m('spread', 0); m('tailFan', 0.95);
       m('lx', 0.05); m('ly', 0.13); m('rx', 0.0); m('ry', 0.13); m('jaw', 0.9); m('footPitch', -0.4); m('stretch', -0.05);
     }
-    if (p.grounded && this.landT < 0.16) { o.lift += 0.35; o.open += 0.30; o.tailFan += 0.35; o.headPitch -= 0.12; }
+    if (p.grounded && this.landT < 0.17) {
+      // 沈み込み、翼を横へ張って釣り合いを取る
+      o.lift = 0.42; o.open = 1; o.spread = 0.2; o.reach = 0.45 * (1 - run * 0.6); o.fan = 0.7; o.tailFan += 0.5; o.headPitch -= 0.16; o.stretch -= 0.12;
+    }
     if (this.mode === 'cheer' || this.mode === 'sing') this.perform(o);
     this.blinking(dt, o);
 
@@ -250,7 +254,7 @@ export class BirdAnimator {
     o.neck = 0.18; o.headPitch = 0.26 + 0.06 * n; o.jaw = 0.55 + 0.45 * n; o.headRoll = 0.20 * Math.sin(t * 4.7);
     if (this.mode === 'cheer') {
       // こちらを向き、翼を大きく広げて跳ねる
-      o.spread = 1; o.headYaw = 0.80; o.open = 1; o.lift = n; o.headPitch = 0.12 + 0.06 * n; o.headRoll = 0.16 * Math.sin(t * 4.7);
+      o.spread = 1; o.reach = 0.2; o.headYaw = 0.80; o.open = 1; o.lift = n; o.headPitch = 0.12 + 0.06 * n; o.headRoll = 0.16 * Math.sin(t * 4.7);
       const h = Math.abs(Math.sin(t * 4.7));
       o.bob = 0.30 * h; o.ly = 0.30 * h; o.ry = 0.30 * h; o.lx = 0.01; o.rx = -0.02;
       o.stretch = 0.16 * h - 0.09; o.footPitch = -0.5 * h;
@@ -290,6 +294,7 @@ export class BirdAnimator {
       b[`wing${tag}`].rotation.set(
         sgn * mix(wo * 0.42, -(0.45 + 0.45 * v.lift), sp), sgn * mix(wo * 0.50, 1.45, sp),
         mix(-v.lift * 1.35 * Math.min(1, wo * 1.8), 0, sp), 'XYZ');
+      b[`wing${tag}`].scale.setScalar(1 + THREE.MathUtils.clamp(v.reach, 0, 0.7));
       for (let i = 0; i < 3; i++) b[`wing${tag}${i}`].rotation.z = Math.max(0, v.fan) * (0.10 + i * 0.40) - 0.10 * Math.max(0, v.fan);
     }
     b.tail.rotation.z = v.tailPitch;
