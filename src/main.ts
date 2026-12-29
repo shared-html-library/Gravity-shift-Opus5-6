@@ -19,7 +19,7 @@ sound.volumes = { music: save.music, sfx: save.sfx };
 const fit = (): void => {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   // 指のボタンが下を占めるぶん、見せたい範囲を上へ寄せる
-  game.rig.lift = input.device === 'touch' ? (w < h ? 0.12 : 0.045) : 0;
+  game.rig.lift = input.device === 'touch' ? (w < h ? 0.11 : 0.07) : 0;
   game.resize(w, h, test ? 1 : quality.ratio);
   // 大きさを変えると描いた絵が消えるので、その場で描き直す
   if (game.session) game.draw(0, 1);
@@ -133,7 +133,7 @@ if (test) {
     const dt = Math.max(0, (t - last) / 1000); last = t;
     input.poll();
     // 棚は不透明なので、裏の描画を休ませる
-    if (ui.screen !== 'shelf') { quality.tick(dt); game.frame(dt, () => input.take()); }
+    if (ui.screen !== 'shelf') { if (!q.has('best')) quality.tick(dt); game.frame(dt, () => input.take()); }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);

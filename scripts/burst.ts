@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core';
 const [stage, at, script, every, count, out] = process.argv.slice(2);
 const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] });
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
-await p.goto(`http://127.0.0.1:5173/?test&stage=${stage}`);
+await p.goto(`http://127.0.0.1:5173/?test&best&stage=${stage}`);
 await p.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 10000 });
 const [x, y] = at.split(',').map(Number);
 await p.evaluate(([x, y]) => { const g = (window as any).__game; g.session.player.spawn(x, y); g.prev = { x, y }; g.rig.snap(x, y, 1); g.anim.reset(x, y, 1); document.querySelector<HTMLElement>('#ui')!.style.visibility = 'hidden'; }, [x, y]);

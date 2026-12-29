@@ -81,7 +81,8 @@ export class Ui {
     $('#hints').innerHTML = STAGES[i].hints.map((h) => `<div class="hint" data-kind="${h.kind}">${this.hintBody(h.kind, device)}</div>`).join('');
   }
   private hintBody(kind: HintKind, d: Device): string {
-    if (kind === 'dash') return '';
+    // 駆ける帯は「乗って、跳ぶ」の順に見せる
+    if (kind === 'dash') return `<span class="teal">${ICON.dash}</span>${this.hintBody('jump', d)}`;
     if (d === 'touch') return kind === 'move' ? `<span class="disc">${ICON.left}</span><span class="disc">${ICON.right}</span>` : `<span class="disc">${ICON[kind]}</span>`;
     if (d === 'pad') return kind === 'move' ? ICON.move : `<span class="disc">${kind === 'jump' ? 'A' : 'B'}</span>${ICON[kind]}`;
     const k = kind === 'move' ? `<span class="key">${ICON.left}</span><span class="key">${ICON.right}</span>` : kind === 'jump' ? '<span class="key">Space</span>' : `<span class="key">↑</span>`;

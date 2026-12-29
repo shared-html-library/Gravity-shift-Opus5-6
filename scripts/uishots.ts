@@ -8,7 +8,7 @@ page.setDefaultTimeout(4000);
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(m.text().slice(0, 500)); });
 page.on('pageerror', (e) => console.log('例外', e.message));
 await page.addInitScript(() => localStorage.setItem('gravity-shift-tsugu/1', JSON.stringify({ last: 0, stages: [{ clear: true, best: 48.2, shards: [true, true, false] }, { clear: true, best: 61.7, shards: [true, true, true] }, { clear: true, best: 70, shards: [false, true, false] }] })));
-await page.goto('http://127.0.0.1:5173/?debug');
+await page.goto('http://127.0.0.1:5173/?debug&best');
 await page.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 10000 });
 const shot = async (n: string): Promise<void> => { await page.screenshot({ path: `shots/ui-${size}-${n}.png` }); };
 const click = (s: string): Promise<void> => (touch ? page.locator(s).tap() : page.locator(s).click());

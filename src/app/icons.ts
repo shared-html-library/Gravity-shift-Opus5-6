@@ -8,6 +8,7 @@ export const ICON = {
   pause: svg(line('M17 12v24M31 12v24', 6)),
   full: svg(line('M10 18v-8h8M30 10h8v8M38 30v8h-8M18 38h-8v-8')),
   move: svg(line('M14 13 5 24l9 11M34 13l9 11-9 11', 4.5) + line('M17 24h14', 4.5)),
+  dash: svg(line('M8 13l10 11L8 35M21 13l10 11-10 11M34 13l10 11-10 11', 4.5)),
   check: svg(line('M10 25l10 10 18-22')),
 };
 export const shardIcon = (on: boolean): string => svg(on

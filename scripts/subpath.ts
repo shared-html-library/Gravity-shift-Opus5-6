@@ -2,7 +2,7 @@
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
-const base = '/Gravity-shift-Opus5-6/', root = 'dist';
+const base = '/Gravity-shift-Opus5-6/', root = normalize(process.argv[3] ?? 'dist');
 const type: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2' };
 createServer((q, r) => {
   const p = decodeURIComponent(new URL(q.url!, 'http://x').pathname);

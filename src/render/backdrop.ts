@@ -143,7 +143,7 @@ export class Backdrop {
         this.group.add(m);
       }
       // 層のあいだに溜まる霧
-      const mist = new THREE.Mesh(new THREE.PlaneGeometry(half * 2.4, L.y * 3.2), new THREE.ShaderMaterial({
+      const mist = new THREE.Mesh(new THREE.PlaneGeometry(half * 2.4, L.y * 9), new THREE.ShaderMaterial({
         transparent: true, depthWrite: false,
         uniforms: { ...shared, uFogC: { value: col(p.fog) }, uH: { value: L.y }, uK: { value: 1 / (L.y * 3) }, uS: { value: li } },
         vertexShader: 'varying vec2 vP; void main(){ vP = (modelMatrix * vec4(position,1.0)).xy; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position,1.0); }',

@@ -23,7 +23,7 @@ const POSE = {
   pitch: [0, 5.5, 0.75], neck: [0, 6, 0.7], headPitch: [0, 7, 0.7], headYaw: [0, 9, 0.9], headRoll: [0, 7, 0.8],
   open: [0, 6.5, 0.7], lift: [0, 9, 0.75], fan: [0, 6, 0.7], tailPitch: [0, 4.5, 0.45], tailFan: [0, 5, 0.55],
   crest: [0, 4.2, 0.38], jaw: [0, 11, 0.9], eye: [1, 14, 1], stretch: [0, 6.2, 0.42], bob: [0, 16, 1],
-  lx: [0, 20, 1], ly: [0, 20, 1], rx: [0, 20, 1], ry: [0, 20, 1], footPitch: [0, 10, 0.9], lp: [0, 18, 1], rp: [0, 18, 1], happy: [0, 14, 1],
+  lx: [0, 20, 1], ly: [0, 20, 1], rx: [0, 20, 1], ry: [0, 20, 1], footPitch: [0, 10, 0.9], lp: [0, 18, 1], rp: [0, 18, 1], spread: [0, 9, 0.75], happy: [0, 14, 1],
 } as const;
 type Key = keyof typeof POSE;
 
@@ -99,7 +99,7 @@ export class BirdAnimator {
   }
 
   /** 体を横回転させて天地を返すと左右も返るので、体から見た向きは重力との積になる */
-  private yawTarget(): number { return this.facing * this.gravity === 1 ? -YAW : -(Math.PI - YAW); }
+  private yawTarget(): number { const y = this.mode === 'cheer' ? 1.12 : YAW; return this.facing * this.gravity === 1 ? -y : -(Math.PI - y); }
 
   on(e: SimEvent): void {
     const s = this.s;
@@ -123,7 +123,9 @@ export class BirdAnimator {
     const { s } = this;
     this.t += dt; this.modeT += dt; this.flipT += dt; this.landT += dt; this.jumpT += dt;
     this.gravity = p.gravity;
-    if (p.want !== 0) this.facing = p.want as 1 | -1;
+    // 駆ける勢いが残る間は、飛んでいく向きを見る
+    if (Math.abs(p.dash) > 9) this.facing = Math.sign(p.dash) as 1 | -1;
+    else if (p.want !== 0) this.facing = p.want as 1 | -1;
     const up = p.vy * p.gravity;
     const speed = Math.abs(p.vx);
     const run = p.grounded ? Math.min(1, speed / 8) : 0;
@@ -136,7 +138,7 @@ export class BirdAnimator {
     // ---- 目標の姿勢 ----
     const o: Record<Key, number> = {
       pitch: 0, neck: 0, headPitch: 0, headYaw: 0, headRoll: 0, open: 0, lift: 0, fan: 0, tailPitch: 0, tailFan: 0.12,
-      crest: 0, jaw: 0, eye: 1, stretch: 0, bob: 0, lx: 0, ly: 0, rx: 0, ry: 0, footPitch: 0, lp: 0, rp: 0, happy: 0,
+      crest: 0, jaw: 0, eye: 1, stretch: 0, bob: 0, lx: 0, ly: 0, rx: 0, ry: 0, footPitch: 0, lp: 0, rp: 0, spread: 0, happy: 0,
     };
     const foot = (ph: number): [number, number] => {
       // 接地側はまっすぐ後ろへ、戻す側は弧を描いて前へ
@@ -214,7 +216,7 @@ export class BirdAnimator {
       L.yaw = (this.rand() - 0.45) * 1.1; L.pitch = (this.rand() - 0.4) * 0.32; L.roll = this.rand() < 0.3 ? (this.rand() - 0.5) * 0.7 : 0;
       L.next = 0.5 + this.rand() * 1.5;
     }
-    o.headYaw = L.yaw; o.headPitch += L.pitch; o.headRoll = L.roll;
+    o.headYaw = Math.max(-0.22, L.yaw); o.headPitch += L.pitch; o.headRoll = L.roll;
     const a = this.act;
     if (this.still < 1.2) { a.kind = ''; a.next = 2.4; return; }
     if (!a.kind) {
@@ -247,10 +249,11 @@ export class BirdAnimator {
     o.open = 0.9; o.lift = 0.95 + 0.45 * n; o.fan = 0.9; o.tailFan = 0.8; o.crest = -0.25 + 0.2 * n;
     o.neck = 0.18; o.headPitch = 0.26 + 0.06 * n; o.jaw = 0.55 + 0.45 * n; o.headRoll = 0.20 * Math.sin(t * 4.7);
     if (this.mode === 'cheer') {
-      // 小さく跳ねる
+      // こちらを向き、翼を大きく広げて跳ねる
+      o.spread = 1; o.headYaw = 0.80; o.open = 1; o.lift = n; o.headPitch = 0.12 + 0.06 * n; o.headRoll = 0.16 * Math.sin(t * 4.7);
       const h = Math.abs(Math.sin(t * 4.7));
-      o.bob = 0.17 * h; o.ly = 0.17 * h; o.ry = 0.17 * h; o.lx = 0.01; o.rx = -0.02;
-      o.stretch = 0.07 * h - 0.035; o.footPitch = -0.5 * h;
+      o.bob = 0.30 * h; o.ly = 0.30 * h; o.ry = 0.30 * h; o.lx = 0.01; o.rx = -0.02;
+      o.stretch = 0.16 * h - 0.09; o.footPitch = -0.5 * h;
     }
   }
 
@@ -283,7 +286,10 @@ export class BirdAnimator {
       b[`happy${tag}`].scale.setScalar(happy > 0.55 ? happy : 0.001);
       // 横から見て翼の形が読めるよう、画面の面に沿って振り上げ、体から離すぶんだけ外へ倒す
       const wo = Math.max(0, v.open);
-      b[`wing${tag}`].rotation.set(sgn * wo * 0.42, sgn * wo * 0.50, -v.lift * 1.35 * Math.min(1, wo * 1.8), 'XYZ');
+      const sp = THREE.MathUtils.clamp(v.spread, 0, 1.2), mix = THREE.MathUtils.lerp;
+      b[`wing${tag}`].rotation.set(
+        sgn * mix(wo * 0.42, -(0.45 + 0.45 * v.lift), sp), sgn * mix(wo * 0.50, 1.45, sp),
+        mix(-v.lift * 1.35 * Math.min(1, wo * 1.8), 0, sp), 'XYZ');
       for (let i = 0; i < 3; i++) b[`wing${tag}${i}`].rotation.z = Math.max(0, v.fan) * (0.10 + i * 0.40) - 0.10 * Math.max(0, v.fan);
     }
     b.tail.rotation.z = v.tailPitch;
