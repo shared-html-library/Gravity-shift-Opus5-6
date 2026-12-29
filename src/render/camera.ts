@@ -11,6 +11,8 @@ export class CameraRig {
   private aspect = 1;
   /** 画面の下を操作ボタンが占めるときに、見せたい範囲を上へずらす割合 */
   lift = 0;
+  /** 横持ちの指操作。先の足場がボタンの裏に来ないよう、少し引いて上下の揺れも抑える */
+  wide = false;
   /** 揺れと寄り引きを控える設定 */
   calm = false;
 
@@ -19,13 +21,13 @@ export class CameraRig {
     this.camera.aspect = this.aspect;
     this.camera.updateProjectionMatrix();
   }
-  get viewHeight(): number { return Math.min(34, Math.max(12.8, 14.8 / this.aspect)); }
+  get viewHeight(): number { return Math.min(34, Math.max(this.wide ? 14.4 : 12.8, 14.8 / this.aspect)); }
 
   /** 進む先を見せる量。縦画面では主人公をより端へ寄せる */
-  private get ahead(): number { const w = this.viewHeight * this.aspect; return Math.min(3.8, w * (this.aspect < 1 ? 0.27 : 0.22)); }
+  private get ahead(): number { const w = this.viewHeight * this.aspect; return Math.min(3.8, w * (this.aspect < 1 ? 0.31 : 0.22)); }
 
   snap(x: number, y: number, g: number, facing = 1): void { this.look = this.ahead * facing; this.x = x + this.look; this.y = this.yFor(y, g); this.vx = 0; this.h = this.viewHeight; }
-  private yFor(y: number, g: number): number { return y * 0.45 - g * 0.30; }
+  private yFor(y: number, g: number): number { return y * (this.wide ? 0.36 : 0.45) - g * 0.30; }
   kick(v: number): void { if (!this.calm) this.kickV += v; }
   bump(z: number): void { if (!this.calm) this.zoom = Math.max(this.zoom, z); }
   hit(s: number): void { if (!this.calm) this.shake = Math.max(this.shake, s); }

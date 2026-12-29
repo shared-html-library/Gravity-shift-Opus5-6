@@ -17,7 +17,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 /* 皿の縁のような二重線の陶板 */
 .plate { background: var(--china); border-radius: 26px; padding: 26px 28px; box-shadow: inset 0 0 0 4px var(--china), inset 0 0 0 7px var(--ink), inset 0 0 0 10px var(--china), inset 0 0 0 11.5px var(--ink), 0 10px 0 -2px rgb(21 43 102 / .22); pointer-events: auto; }
 .menu { display: grid; gap: var(--gap); }
-.item { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 8px 26px; border-radius: 16px; background: var(--celadon); color: var(--ink-deep); font-size: 20px; letter-spacing: .06em; transition: transform .12s, background .12s, color .12s; }
+.item { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 8px 26px; border-radius: 16px; background: var(--china); box-shadow: inset 0 0 0 3px var(--ink); color: var(--ink-deep); font-size: 20px; letter-spacing: .06em; transition: transform .12s, background .12s, color .12s; }
 .item svg { width: 24px; height: 24px; }
 .item:hover, .item:focus-visible { outline: none; background: var(--ink); color: var(--china); transform: translateX(6px); }
 .item:active { transform: translateY(2px); }
@@ -37,8 +37,8 @@ h2 { margin: 0 0 14px; font-weight: 400; font-size: 28px; line-height: 1.25; let
 @keyframes turn { 0%, 42% { transform: rotate(0); } 50%, 92% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
 .lead { margin: 14px 0 26px 6px; font-size: 21px; letter-spacing: .1em; color: var(--ink-deep); -webkit-text-stroke: 6px var(--china); paint-order: stroke fill; }
 #title .menu { grid-template-columns: minmax(230px, auto); margin-left: 4px; }
-#title .item { box-shadow: 0 5px 0 rgb(21 43 102 / .25); }
-#title .item:not(.main) { background: var(--china); box-shadow: inset 0 0 0 3px var(--ink), 0 5px 0 rgb(21 43 102 / .25); }
+#title .item { box-shadow: 0 0 0 3px var(--china), 0 7px 0 rgb(21 43 102 / .25); }
+#title .item:not(.main) { box-shadow: inset 0 0 0 3px var(--ink), 0 0 0 3px var(--china), 0 7px 0 rgb(21 43 102 / .25); }
 #title .item:not(.main):hover, #title .item:not(.main):focus-visible { background: var(--ink); }
 #pause.show ~ #stageName, #ui:has(#pause.show) #stageName { visibility: hidden; }
 
@@ -70,7 +70,7 @@ h2 { margin: 0 0 14px; font-weight: 400; font-size: 28px; line-height: 1.25; let
 .touch #touch.show { display: block; }
 .pad { position: absolute; border-radius: 50%; display: grid; place-items: center; background: var(--china); color: var(--ink); box-shadow: inset 0 0 0 3px var(--ink), 0 6px 0 rgb(21 43 102 / .25); opacity: .92; transition: transform .06s, background .06s, color .06s; }
 .pad svg { width: 52%; height: 52%; }
-.pad.on { transform: translateY(5px) scale(.96); background: var(--ink); color: var(--china); }
+.pad.on { transform: translateY(5px) scale(.96); background: var(--ink); color: var(--china); box-shadow: inset 0 0 0 3px var(--ink), 0 0 0 3px var(--china); }
 #bL, #bR { width: 78px; height: 78px; bottom: calc(22px + var(--sb)); }
 #bL { left: calc(20px + var(--sl)); } #bR { left: calc(112px + var(--sl)); }
 #bJ { width: 88px; height: 88px; right: calc(20px + var(--sr)); bottom: calc(20px + var(--sb)); }
