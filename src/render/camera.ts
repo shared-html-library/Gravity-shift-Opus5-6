@@ -11,6 +11,8 @@ export class CameraRig {
   private aspect = 1;
   /** 画面の下を操作ボタンが占めるときに、見せたい範囲を上へずらす割合 */
   lift = 0;
+  /** 揺れと寄り引きを控える設定 */
+  calm = false;
 
   resize(w: number, h: number): void {
     this.aspect = w / h;
@@ -21,9 +23,9 @@ export class CameraRig {
 
   snap(x: number, y: number, g: number, facing = 1): void { this.look = 1.7 * facing; this.x = x + this.look; this.y = this.yFor(y, g); this.vx = 0; this.h = this.viewHeight; }
   private yFor(y: number, g: number): number { return y * 0.34 - g * 0.35; }
-  kick(v: number): void { this.kickV += v; }
-  bump(z: number): void { this.zoom = Math.max(this.zoom, z); }
-  hit(s: number): void { this.shake = Math.max(this.shake, s); }
+  kick(v: number): void { if (!this.calm) this.kickV += v; }
+  bump(z: number): void { if (!this.calm) this.zoom = Math.max(this.zoom, z); }
+  hit(s: number): void { if (!this.calm) this.shake = Math.max(this.shake, s); }
 
   /** 遊んでいる間の追従 */
   follow(dt: number, p: { x: number; y: number; vx: number; g: number; facing: number }): void {

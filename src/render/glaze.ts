@@ -38,8 +38,16 @@ export const TONE = /* glsl */ `
 vec3 soften(vec3 c) { vec3 t = max(c - 0.78, 0.0); return min(c, 0.78) + 0.22 * (1.0 - exp(-t / 0.22)); }
 `;
 
+const waiting = new Set<Promise<void>>();
+/** 頼んだ画像がすべて届くまで待つ */
+export const texturesReady = async (): Promise<void> => { while (waiting.size) await Promise.all(waiting); };
+
 export function loadTexture(url: string, srgb = true, repeat = false): THREE.Texture {
-  const t = new THREE.TextureLoader().load(import.meta.env.BASE_URL + url);
+  let ok = (): void => {};
+  const p = new Promise<void>((r) => { ok = r; });
+  waiting.add(p);
+  const end = (): void => { waiting.delete(p); ok(); };
+  const t = new THREE.TextureLoader().load(import.meta.env.BASE_URL + url, end, undefined, end);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.anisotropy = 4;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;

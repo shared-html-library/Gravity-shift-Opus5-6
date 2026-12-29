@@ -8,7 +8,7 @@ import { BirdModel } from '../render/bird.ts';
 import { BirdAnimator, type Pose } from '../render/birdAnimator.ts';
 import { CameraRig } from '../render/camera.ts';
 import { Fx } from '../render/fx.ts';
-import { light, loadTexture } from '../render/glaze.ts';
+import { light, loadTexture, texturesReady } from '../render/glaze.ts';
 import { MEANING, PALETTES } from '../render/palette.ts';
 import { sway } from '../render/props.ts';
 import { StageView } from '../render/stageView.ts';
@@ -92,7 +92,14 @@ export class Game {
     this.anim.reset(p.x, p.y, 1);
     this.acc = this.clearT = 0;
     this.want = 0;
-    if (mode === 'title') this.rig.cut(this.titleShot()); else this.rig.snap(p.x, p.y, 1);
+    if (mode === 'title') { this.anim.setMode('sing'); this.rig.cut(this.titleShot()); } else this.rig.snap(p.x, p.y, 1);
+  }
+
+  /** 画像がそろい、最初の1枚を描ける状態になるまで待つ */
+  async ready(): Promise<void> {
+    await texturesReady();
+    await this.renderer.compileAsync(this.scene, this.rig.camera).catch(() => {});
+    this.draw(0, 1);
   }
 
   private titleShot(): { x: number; y: number; height: number } {
@@ -130,7 +137,7 @@ export class Game {
     switch (e.type) {
       case 'jump': fx.puff(p.x, p.y - 0.5 * g, 6, 0, g, dust, 0.8); break;
       case 'flip': case 'zoneflip': {
-        fx.ring(p.x, p.y, pal.rim, 2.6, 0.42); fx.ring(p.x, p.y, MEANING.gold, 1.7, 0.34, 0.3);
+        fx.ring(p.x, p.y, pal.rim, 2.1, 0.36); fx.ring(p.x, p.y, MEANING.gold, 1.25, 0.28);
         fx.puff(p.x, p.y + 0.5 * g, 5, 0, -g, dust, 0.9);
         for (let i = 0; i < 3; i++) fx.emit(4, { x: p.x + 0.5 * this.anim.facing, y: p.y - 0.2 * g, z: 0.9, vx: this.anim.facing * (1.2 + i * 0.9), vy: -g * (2.2 - i * 0.7), drag: 1.8, s0: 0.10, s1: 0.20, life: 0.6 + i * 0.08, rot: (i - 1) * 0.25, color: i === 1 ? MEANING.gold : '#ffffff' });
         // 笛の音で、辺りの花と鐘がいっせいに揺れる
@@ -169,7 +176,6 @@ export class Game {
       case 'goal':
         this.mode = 'clear'; this.clearT = 0;
         this.view!.openGate();
-        this.anim.setMode('cheer');
         fx.ring(this.view!.gatePosition.x, this.view!.gatePosition.y, MEANING.gold, 5, 0.9, -0.5);
         fx.chips(p.x, p.y, 22, [MEANING.gold, '#ffffff', pal.petal2], 7, 7 * g);
         break;
@@ -239,7 +245,15 @@ export class Game {
     light.uTime.value = this.clock;
     const x = this.prev.x + (p.x - this.prev.x) * alpha, y = this.prev.y + (p.y - this.prev.y) * alpha;
     const pose: Pose = { x, y, vx: p.vx, vy: p.vy, gravity: p.gravity, grounded: p.grounded, canFlip: p.canFlip, dash: p.dashBoost, want: this.want };
-    if (this.mode === 'clear') { this.clearT += dt; pose.vx = pose.vy = 0; pose.grounded = true; pose.want = 0; pose.dash = 0; }
+    if (this.mode === 'clear') {
+      // 判定に触れたあとは、見た目だけ門の真ん中まで歩かせてから喜ばせる
+      this.clearT += dt;
+      const goal = s.def.goal, g = p.gravity, k = Math.min(1, this.clearT / 0.42), e = k * (2 - k);
+      pose.x = x + (goal.x - x) * e;
+      pose.y = y + ((g === 1 ? goal.y - goal.height / 2 : goal.y + goal.height / 2) + 0.5 * g - y) * k * k;
+      pose.vx = k < 1 ? 8 * Math.sign(goal.x - x) * (1 - k * 0.6) : 0; pose.vy = 0; pose.grounded = true; pose.want = k < 1 ? Math.sign(goal.x - x) : 0; pose.dash = 0;
+      if (k >= 1) this.anim.setMode('cheer');
+    }
     if (s.state !== 'dead') this.anim.update(dt, pose);
     this.moveShards(dt, x, y);
     this.flash = this.flash > 0.02 ? this.flash * Math.exp(-dt * 9) : 0;
@@ -255,7 +269,11 @@ export class Game {
       }
     }
     if (this.mode === 'title') this.rig.frame(dt, this.titleShot());
-    else if (this.mode === 'clear') this.rig.frame(dt, { x: s.def.goal.x + (this.rig.camera.aspect > 1 ? 1.6 : 0), y: y + (this.rig.camera.aspect > 1 ? 1.0 : 0.3), height: this.rig.camera.aspect > 1 ? 8 : 12 }, 2.6);
+    else if (this.mode === 'clear') {
+      // 結果の陶板が出る場所(横は右、縦は下)を空けて、主人公と門を収める
+      const a = this.rig.camera.aspect, wide = a > 1, h = wide ? 8.2 : 15.5;
+      this.rig.frame(dt, { x: s.def.goal.x + (wide ? h * a * 0.17 : 0), y: s.def.goal.y + (wide ? 0.5 * p.gravity : -3.6 + (p.gravity === 1 ? 0 : -1.5)), height: h }, 2.6);
+    }
     else if (s.state === 'play') this.rig.follow(dt, { x, y, vx: p.vx, g: p.gravity, facing: this.anim.facing });
     else this.rig.follow(dt, { x, y: THREE.MathUtils.clamp(y, -7, 7), vx: 0, g: p.gravity, facing: this.anim.facing });
 

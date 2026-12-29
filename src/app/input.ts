@@ -13,9 +13,11 @@ export class InputHub {
   enabled = false;
   onPause: () => void = () => {};
   onDevice: () => void = () => {};
+  onMenu: (dx: number, dy: number, ok: boolean) => void = () => {};
   private held = new Map<string, Action>();
   private fresh = new Set<Action>();
   private padPrev = new Set<Action>();
+  private padY = 0;
   private areas: { el: HTMLElement; action: Action }[] = [];
 
   constructor() {
@@ -88,7 +90,8 @@ export class InputHub {
     for (const { el, action } of this.areas) el.classList.toggle('on', on.has(action));
   }
 
-  private pollPad(): void {
+  /** 毎フレーム1回。ゲームパッドは自分で見に行く必要がある */
+  poll(): void {
     const pad = navigator.getGamepads?.().find((g) => g && g.connected);
     if (!pad) return;
     const now = new Set<Action>();
@@ -99,14 +102,21 @@ export class InputHub {
     if (b(1) || b(2) || b(3) || b(5) || b(7)) now.add('flip');
     if (b(9)) now.add('pause');
     if (now.size) this.use('pad');
-    for (const a of now) if (!this.padPrev.has(a)) { if (a === 'pause') this.onPause(); else if (this.enabled) this.press(`g${a}`, a); }
+    const menu = !this.enabled;
+    for (const a of now) if (!this.padPrev.has(a)) {
+      if (a === 'pause') this.onPause();
+      else if (!menu) this.press(`g${a}`, a);
+      else if (a !== 'flip') this.onMenu(a === 'left' ? -1 : a === 'right' ? 1 : 0, 0, a === 'jump');
+    }
+    const dy = b(12) || pad.axes[1] < -0.5 ? -1 : b(13) || pad.axes[1] > 0.5 ? 1 : 0;
+    if (menu && dy && dy !== this.padY) this.onMenu(0, dy, false);
+    this.padY = dy;
     for (const a of this.padPrev) if (!now.has(a)) this.release(`g${a}`);
     this.padPrev = now;
   }
 
   /** 1ステップぶんの入力。押した瞬間の合図は1回だけ渡す */
   take(): Input {
-    this.pollPad();
     const on = new Set(this.held.values());
     const i = { left: on.has('left'), right: on.has('right'), jump: this.fresh.has('jump'), flip: this.fresh.has('flip') };
     this.fresh.clear();

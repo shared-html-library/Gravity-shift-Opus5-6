@@ -222,22 +222,19 @@ export class StageView {
             #include <colorspace_fragment>
           }` : /* glsl */ `
           uniform float uTime, uDir, uHit; uniform vec3 uC; uniform vec2 uSize; varying vec2 vP;
-          float h1(float n){ return fract(sin(n*127.1)*43758.5); }
-          void main(){ /* 次に落ちる向きへ流れる帯 */
-            float x = vP.x / uSize.x + 0.5, a = 0.0; vec3 col = uC;
-            float n = floor(uSize.x / 0.34), id = floor(x * n), f = (fract(x * n) - 0.5) / n * uSize.x;
-            float r = h1(id + 3.0), sp = 3.0 + r * 3.5, L = 3.4 + r * 2.0;
-            float s = fract((vP.y * uDir + 40.0) / L - uTime * sp / L + r * 7.0) * L;
-            float head = smoothstep(L * 0.45, L, s), wd = 0.030 + 0.085 * head;
-            float w = fwidth(vP.x);
-            float tip = L - s; float cap = step(length(vec2(f, max(0.0, 0.11 - tip))), 0.115);
-            a = (1.0 - smoothstep(wd - w, wd + w, abs(f))) * smoothstep(0.0, L * 0.5, s) * cap;
-            col = mix(uC, vec3(0.93, 0.86, 1.0), head * 0.65);
-            float veil = (0.20 + 0.10 * uHit) * (0.75 + 0.25 * sin(vP.y * 1.4 * uDir - uTime * 4.0));
-            float edge = 1.0 - smoothstep(0.045, 0.045 + w, abs(abs(vP.x) - uSize.x * 0.5 + 0.06));
-            a = max(max(a, veil), edge * 0.95); 
-            a *= smoothstep(uSize.y * 0.5, uSize.y * 0.5 - 0.8, abs(vP.y));
-            gl_FragColor = vec4(col, a);
+          void main(){ /* 次に落ちる向きへ波が流れる。矢羽と同じ「押す力」の印 */
+            float n = max(1.0, floor(uSize.x / 1.45 + 0.5)), cw = uSize.x / n;
+            float cx = vP.x / cw + n * 0.5, fx = (fract(cx) - 0.5) * cw, odd = mod(floor(cx), 2.0);
+            float u = vP.y * uDir + abs(fx) * 0.62 + fx * fx * 0.35 - uTime * 2.6 + odd * 0.45;
+            float c = fract(u / 0.9) * 0.9 - 0.45, w = fwidth(u) * 1.2;
+            float th = 0.13 + 0.10 * uHit;
+            float a = (1.0 - smoothstep(th - w, th, abs(c))) * (1.0 - smoothstep(cw * 0.40, cw * 0.46, abs(fx)));
+            vec3 col = mix(uC, vec3(0.90, 0.83, 1.0), smoothstep(0.0, 0.10, c) * 0.55);
+            float v = vP.y / uSize.y + 0.5, fade = smoothstep(0.0, 0.22, v) * smoothstep(1.0, 0.78, v);
+            float side = smoothstep(uSize.x * 0.5, uSize.x * 0.5 - 0.25, abs(vP.x));
+            float veil = 0.17 + 0.14 * uHit;
+            col = mix(uC, col, a); a = max(a * 0.88, veil) * fade * side;
+            if (a < 0.01) discard; gl_FragColor = vec4(col, a);
             #include <colorspace_fragment>
           }`,
       });
@@ -294,7 +291,9 @@ export class StageView {
     hang.add(new THREE.Mesh(this.bellGeometry(1.5), this.gateMat));
     this.gate.add(hang);
     this.gateBell = hang;
-    this.gate.position.set(g.x, g.y - g.height / 2 + R + 0.35, -0.75);
+    const hangs = this.def.goalG === -1;
+    this.gate.position.set(g.x, hangs ? g.y + g.height / 2 - R - 0.35 : g.y - g.height / 2 + R + 0.35, -0.75);
+    if (hangs) this.gate.rotation.z = Math.PI;
     this.group.add(this.gate);
   }
 
@@ -389,7 +388,7 @@ export class StageView {
     this.shardMeshes.forEach((o, i) => {
       if (!o.visible) return;
       o.position.y = this.def.shards[i].y + Math.sin(t * 2.4 + i) * 0.10;
-      o.children[0].rotation.y = t * 2.2 + i;
+      o.children[0].rotation.y = Math.sin(t * 1.9 + i) * 0.85;
       o.children[1].scale.setScalar(1 + 0.06 * Math.sin(t * 4 + i));
     });
     this.gateGlow.uniforms.uOpen.value += (this.opened * 0.75 - this.gateGlow.uniforms.uOpen.value) * (1 - Math.exp(-dt * 5));

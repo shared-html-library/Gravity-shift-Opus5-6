@@ -1,0 +1,24 @@
+// UIの全画面を、実時間で動かしながら撮る: node scripts/uishots.ts 1280x720 [--touch]
+import { chromium } from 'playwright-core';
+const size = process.argv[2], touch = process.argv.includes('--touch');
+const [width, height] = size.split('x').map(Number);
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--autoplay-policy=user-gesture-required'] });
+const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+page.setDefaultTimeout(4000);
+page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(m.text().slice(0, 500)); });
+page.on('pageerror', (e) => console.log('例外', e.message));
+await page.addInitScript(() => localStorage.setItem('gravity-shift-tsugu/1', JSON.stringify({ last: 0, stages: [{ clear: true, best: 48.2, shards: [true, true, false] }, { clear: true, best: 61.7, shards: [true, true, true] }, { clear: true, best: 70, shards: [false, true, false] }] })));
+await page.goto('http://127.0.0.1:5173/?debug');
+await page.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 10000 });
+const shot = async (n: string): Promise<void> => { await page.screenshot({ path: `shots/ui-${size}-${n}.png` }); };
+const click = (s: string): Promise<void> => (touch ? page.locator(s).tap() : page.locator(s).click());
+await page.waitForTimeout(900); await shot('title');
+await click('#title [data-cmd=shelf]'); await page.waitForTimeout(330); await shot('wipe'); await page.waitForTimeout(1000); await shot('shelf');
+await click('.vessel >> nth=0'); await page.waitForTimeout(1700); await shot('play');
+await click('#pauseBtn'); await page.waitForTimeout(500); await shot('pause');
+await click('[data-cmd=resume]');
+await page.evaluate(() => { const g = (window as any).__game; g.session.shards[1] = true; g.session.player.spawn(150, -1.9); }); await page.waitForTimeout(200);
+if (!touch) { await page.keyboard.down('ArrowRight'); await page.waitForTimeout(700); await page.keyboard.up('ArrowRight'); } else await page.evaluate(() => { (window as any).__game.session.player.spawn(152.5, -1.9); });
+await page.waitForTimeout(900); await shot('goal'); await page.waitForTimeout(1600); await shot('clear');
+console.log(size, await page.evaluate(() => { const g = (window as any).__game; return { 音: (window as any).__sound.ctx?.state, 品質: (window as any).__quality.level, 描画: g.renderer.info.render.calls, 三角形: g.renderer.info.render.triangles }; }));
+await browser.close();

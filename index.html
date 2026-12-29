@@ -2,9 +2,20 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#8fc9c6">
+<meta name="description" content="飛べない土笛の鳥「ツグ」が、笛を吹いて空へ落ちる。重力を返して進むアクションゲーム。">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>Gravity Shift</title>
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#8fc9c6}canvas{display:block;width:100vw;height:100vh}</style>
+<style>html,body{margin:0;background:#cfe5d8}</style>
 </head>
-<body><canvas id="scene"></canvas><script type="module" src="/src/main.ts"></script></body>
+<body>
+<canvas id="scene"></canvas>
+<div id="ui"></div>
+<div id="boot"><svg viewBox="0 0 120 128" aria-label="読み込み中"><defs><clipPath id="bp"><path d="M36 22h48l-4 14c20 8 26 26 22 46-3 16-12 28-22 32v6H40v-6c-10-4-19-16-22-32-4-20 2-38 22-46z"/></clipPath></defs><rect class="fill" x="0" y="128" width="120" height="128" fill="#1f3f8f" clip-path="url(#bp)"/><path d="M36 22h48l-4 14c20 8 26 26 22 46-3 16-12 28-22 32v6H40v-6c-10-4-19-16-22-32-4-20 2-38 22-46z" fill="none" stroke="#1f3f8f" stroke-width="4" stroke-linejoin="round"/></svg></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
 </html>

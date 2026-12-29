@@ -1,0 +1,140 @@
+import { STAGES, type HintKind } from '../core/stages.ts';
+import { ICON, logo, pot, shardIcon } from './icons.ts';
+import type { Device } from './input.ts';
+import { unlocked, type Save } from './save.ts';
+
+export type Screen = 'title' | 'shelf' | 'play' | 'pause' | 'clear' | 'credits';
+export type Command = 'start' | 'shelf' | 'title' | 'resume' | 'retry' | 'next' | 'credits' | 'pause' | 'full' | `stage:${number}`;
+export interface ClearInfo { index: number; time: number; best: boolean; shards: boolean[]; misses: number }
+
+export const clock = (s: number): string => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
+const item = (cmd: Command, text: string, main = false): string => `<button class="item${main ? ' main' : ''}" data-cmd="${cmd}">${text}</button>`;
+
+export class Ui {
+  screen: Screen = 'title';
+  onCommand: (c: Command) => void = () => {};
+  onSound: (k: 'move' | 'ok' | 'back') => void = () => {};
+  onSetting: () => void = () => {};
+  private save: Save;
+
+  constructor(root: HTMLElement, save: Save) {
+    this.save = save;
+    root.innerHTML = `
+    <section class="screen" id="hud"><div class="count" id="count"></div><button class="round" id="pauseBtn" data-cmd="pause" aria-label="止める">${ICON.pause}</button></section>
+    <div id="hints"></div><div id="stageName"></div>
+    <div id="touch"><div class="pad" id="bL">${ICON.left}</div><div class="pad" id="bR">${ICON.right}</div><div class="pad" id="bJ">${ICON.jump}</div><div class="pad" id="bF">${ICON.flip}</div></div>
+    <section class="screen" id="title">${logo()}<p class="lead">飛べない土笛の鳥が、空へ落ちる</p><div class="menu">${item('start', 'はじめる', true)}${item('shelf', '器の棚')}</div></section>
+    <section class="screen" id="shelf"><div class="bar"><button class="round" data-cmd="title" aria-label="戻る">${ICON.left}</button><h2>器の棚</h2></div><div class="shelves"></div></section>
+    <section class="screen center" id="pause"><div class="plate"><h2>ひと休み</h2><div class="cols"><div class="menu">${item('resume', 'つづける', true)}${item('retry', '初めから')}${item('shelf', '器の棚へ')}</div><hr class="rule"><div>
+      <div class="row"><label for="vm">曲</label><input id="vm" type="range" min="0" max="1" step="0.1"></div><div class="row"><label for="vs">効果音</label><input id="vs" type="range" min="0" max="1" step="0.1"></div>
+      <div class="row"><span id="calmL">揺れを控える</span><button class="switch" id="calm" aria-labelledby="calmL"></button></div>${document.fullscreenEnabled ? `<div class="row"><span>画面いっぱいに表示</span><button class="round" data-cmd="full" aria-label="全画面">${ICON.full}</button></div>` : ''}</div></div></div></section>
+    <section class="screen" id="clear"><div class="plate"><h2></h2><dl class="facts"></dl><div class="menu"></div></div></section>
+    <section class="screen center" id="credits"><div class="plate"><h2>ありがとう</h2><p>6つの器が、すべて焼き上がりました。</p><p>絵、動き、音、曲、ステージは、すべてこのゲームのためにAI（Claude）が作りました。</p><p>書体: Zen Antique Soft（SIL OFL 1.1）<br>描画: three.js（MIT）</p><div class="menu">${item('shelf', '器の棚へ', true)}</div></div></section>`;
+    root.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-cmd]');
+      if (!b) return;
+      const c = b.dataset.cmd as Command;
+      this.onSound(c === 'title' || c === 'resume' ? 'back' : 'ok');
+      b.blur();
+      this.onCommand(c);
+    });
+    addEventListener('keydown', (e) => this.key(e));
+    for (const [id, k] of [['#vm', 'music'], ['#vs', 'sfx']] as const) {
+      const el = $<HTMLInputElement>(id);
+      el.value = String(save[k]); el.style.setProperty('--v', el.value);
+      el.addEventListener('input', () => { save[k] = Number(el.value); el.style.setProperty('--v', el.value); this.onSetting(); if (k === 'sfx') this.onSound('ok'); });
+    }
+    const calm = $('#calm');
+    calm.setAttribute('aria-pressed', String(save.calm));
+    calm.addEventListener('click', () => { save.calm = !save.calm; calm.setAttribute('aria-pressed', String(save.calm)); this.onSound('ok'); this.onSetting(); });
+  }
+
+  setDevice(d: Device): void {
+    document.body.classList.toggle('touch', d === 'touch');
+    $('#hints').querySelectorAll<HTMLElement>('.hint').forEach((h) => { h.innerHTML = this.hintBody(h.dataset.kind as HintKind, d); });
+  }
+
+  show(s: Screen): void {
+    this.screen = s;
+    for (const id of ['title', 'shelf', 'pause', 'clear', 'credits']) $(`#${id}`).classList.toggle('show', id === s);
+    $('#hud').classList.toggle('show', s === 'play');
+    $('#touch').classList.toggle('show', s === 'play');
+    $('#hints').style.display = s === 'play' ? '' : 'none';
+    if (s === 'title') $('#title [data-cmd=start]').textContent = this.save.stages[0].clear || this.save.last ? 'つづきから' : 'はじめる';
+    if (s === 'shelf') this.fillShelf();
+    (document.activeElement as HTMLElement | null)?.blur?.();
+  }
+
+  private fillShelf(): void {
+    $('.shelves').innerHTML = STAGES.map((d, i) => {
+      const r = this.save.stages[i], open = unlocked(this.save, i);
+      return `<button class="vessel" data-cmd="stage:${i}" ${open ? '' : 'disabled'} aria-label="${open ? d.name : 'まだ開いていない器'}">${pot(i, !open ? 'locked' : r.clear ? 'clear' : 'open', r.shards)}<span class="label">${open ? d.name : '？'}${r.best ? `<small>${clock(r.best)}</small>` : ''}</span></button>`;
+    }).join('');
+  }
+
+  enterStage(i: number, device: Device): void {
+    const n = $('#stageName');
+    n.textContent = STAGES[i].name;
+    n.classList.remove('on'); void n.offsetWidth; n.classList.add('on');
+    this.count([false, false, false]);
+    $('#hints').innerHTML = STAGES[i].hints.map((h) => `<div class="hint" data-kind="${h.kind}">${this.hintBody(h.kind, device)}</div>`).join('');
+  }
+  private hintBody(kind: HintKind, d: Device): string {
+    if (kind === 'dash') return '';
+    if (d === 'touch') return kind === 'move' ? `<span class="disc">${ICON.left}</span><span class="disc">${ICON.right}</span>` : `<span class="disc">${ICON[kind]}</span>`;
+    if (d === 'pad') return kind === 'move' ? ICON.move : `<span class="disc">${kind === 'jump' ? 'A' : 'B'}</span>${ICON[kind]}`;
+    const k = kind === 'move' ? `<span class="key">${ICON.left}</span><span class="key">${ICON.right}</span>` : kind === 'jump' ? '<span class="key">Space</span>' : `<span class="key">↑</span>`;
+    return k + (kind === 'move' ? '' : ICON[kind]);
+  }
+  /** 絵の手引きを、ステージの中の決まった場所に貼り付ける */
+  hints(i: number, x: number, project: (x: number, y: number) => [number, number]): void {
+    const els = $('#hints').children;
+    STAGES[i].hints.forEach((h, k) => {
+      const el = els[k] as HTMLElement;
+      if (!el) return;
+      const on = x > h.x - 9 && x < h.until;
+      el.classList.toggle('on', on);
+      const [sx, sy] = project(h.x, h.y);
+      el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -50%)`;
+    });
+  }
+  count(s: boolean[], pop = -1): void {
+    $('#count').innerHTML = s.map((v) => shardIcon(v)).join('');
+    const el = $('#count').children[pop];
+    if (el) { el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 180); }
+  }
+  hideControls(): void { $('#touch').classList.remove('show'); $('#hud').classList.remove('show'); }
+  flipReady(ok: boolean): void { $('#bF').classList.toggle('used', !ok); }
+
+  clear(c: ClearInfo): void {
+    $('#clear h2').textContent = c.index === STAGES.length - 1 ? '空へ、落ちた' : '焼き上がり';
+    $('#clear .facts').innerHTML = `<dt>器</dt><dd>${STAGES[c.index].name}</dd><dt>時間</dt><dd>${c.best ? '<span class="best">最速</span> ' : ''}${clock(c.time)}</dd><dt>金の欠片</dt><dd class="count">${c.shards.map(shardIcon).join('')}</dd><dt>継いだ数</dt><dd>${c.misses}</dd>`;
+    $('#clear .menu').innerHTML = (c.index === STAGES.length - 1 ? item('credits', 'おわりに', true) : item('next', '次の器へ', true)) + item('retry', 'もう一度') + item('shelf', '器の棚へ');
+    this.show('clear');
+  }
+
+  private targets(): HTMLElement[] { return this.screen === 'play' ? [] : [...document.querySelectorAll<HTMLElement>(`#${this.screen} button:not([disabled]), #${this.screen} input`)]; }
+  /** 矢印の向きにある、いちばん近いものへ移る */
+  move(dx: number, dy: number): void {
+    const list = this.targets(), now = document.activeElement as HTMLElement;
+    if (!list.length) return;
+    if (!list.includes(now)) { (list.find((e) => e.classList.contains('main')) ?? list.find((e) => e.classList.contains('vessel')) ?? list[0]).focus(); this.onSound('move'); return; }
+    const c = (e: HTMLElement): [number, number] => { const r = e.getBoundingClientRect(); return [(r.left + r.right) / 2, (r.top + r.bottom) / 2]; };
+    const [x, y] = c(now);
+    let best: HTMLElement | null = null, score = 1e9;
+    for (const e of list) { if (e === now) continue; const [a, b] = c(e), f = (a - x) * dx + (b - y) * dy, s = Math.abs((a - x) * dy) + Math.abs((b - y) * dx); if (f > 6 && f + s * 2 < score) { score = f + s * 2; best = e; } }
+    if (best) { best.focus(); this.onSound('move'); }
+  }
+  press(): void { const a = document.activeElement as HTMLElement; if (this.targets().includes(a)) a.click(); else this.confirm(); }
+  private confirm(): void { this.targets().find((e) => e.classList.contains('main'))?.click(); }
+  goBack(): void { const c: Partial<Record<Screen, Command>> = { shelf: 'title', pause: 'resume', credits: 'shelf', clear: 'shelf' }; const k = c[this.screen]; if (k) { this.onSound('back'); this.onCommand(k); } }
+
+  private key(e: KeyboardEvent): void {
+    if (this.screen === 'play') return;
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    const range = (document.activeElement as HTMLElement)?.tagName === 'INPUT';
+    if (d) { if (range && d[0]) return; e.preventDefault(); this.move(d[0], d[1]); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && !this.targets().includes(document.activeElement as HTMLElement)) { e.preventDefault(); this.confirm(); }
+  }
+}

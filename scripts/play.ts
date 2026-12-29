@@ -11,7 +11,7 @@ let dead = false;
 page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/404/.test(m.text())) console.log(`[${m.type()}]`, m.text().slice(0, 1200)); });
 page.on('pageerror', (e) => { console.log('[例外]', e.message); dead = true; });
 await page.goto(`http://127.0.0.1:5173/?test&${query}`);
-await page.waitForFunction(() => document.title === 'ready', null, { timeout: 8000 }).catch(() => { dead = true; console.log('起動しない'); });
+await page.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 8000 }).catch(() => { dead = true; console.log('起動しない'); });
 const adv = (n: number): Promise<void> => page.evaluate((k) => (window as any).__advance(k), n);
 await page.waitForTimeout(500);
 const KEY: Record<string, string> = { R: 'ArrowRight', L: 'ArrowLeft' };
