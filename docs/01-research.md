@@ -59,7 +59,7 @@
 ## 4. 技術の裏づけ
 
 - Blender 5.2.6 LTS(2026-12-15)。`blender-5.2.6-windows-x64.zip` は405,737,032バイト。同じ場所に `.sha256` あり(https://download.blender.org/release/Blender5.2/ )。作ったものは制作者のもので、GPLは成果物に及ばない([マニュアル](https://docs.blender.org/manual/en/4.2/getting_started/about/license.html)、検索結果の要約で確認)。
-- このPCはRX 5700 XT(RDNA1)。Cyclesのソースは対応条件を `major >= 10` としており、対象に入る。ドライバ条件は未確認で、使えなければCPUで描画する。
+- このPCのRX 5700 XTで、CyclesのGPU描画(HIP)が使えることをBlender 5.2.6で確認した。zipのSHA256は `005457c5228eb777adadc3587a8d8eef864cac730b92001f6cffd1918c1f033e`。
 - three.js: 描画命令は100以下が目安とされ、WebGPUは端末差が大きい([比較](https://levelui.com/resources/webgpu-vs-webgl)、二次情報)。→ WebGL2の `WebGLRenderer` を使う。
 - npmの版とライセンス(2026-12-29にレジストリで確認): three 0.188.0 MIT / vite 8.4.6 MIT / typescript 7.1.2 Apache-2.0 / playwright-core 1.66.1 Apache-2.0 / sharp 0.35.6 Apache-2.0 / @gltf-transform 4.5.1 MIT / meshoptimizer 1.3.0 MIT / subset-font 2.10.0 BSD-3-Clause / @types/three 0.188.0 MIT。
 - GitHub Pages: 公開サイト1GB以下、転送量は月100GBが目安([制限](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits))。

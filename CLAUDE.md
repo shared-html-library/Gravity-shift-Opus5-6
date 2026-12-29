@@ -20,4 +20,7 @@
 
 ## 起動とテスト
 
-まだない。土台ができたらここに書く。
+- 導入: `npm install`。Blenderは `tools/blender/blender.exe`(5.2.6 LTS、照合値は docs/01-research.md)。
+- 起動: `npm run dev` → http://127.0.0.1:5173/
+- 型検査とビルド: `npm run build`(出力は `dist/`)
+- テスト: `npm test`(元の実装との軌道一致、補助の範囲)
