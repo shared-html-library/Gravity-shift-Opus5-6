@@ -274,7 +274,7 @@ build()
 bodies = [o for o in parts if o.name == 'BodyMesh']
 rest = [o for o in parts if o.name != 'BodyMesh']
 # 動く翼の影が体に焼き付かないよう、体は翼を隠して焼く
-wings = [o for o in parts if o.name.startswith('Wing')]
+wings = [o for o in parts if o.name.startswith(('Wing', 'Eye', 'Happy'))]
 for o in wings:
     o.hide_render = True
 bake_ao(bodies, 64, 0.30)

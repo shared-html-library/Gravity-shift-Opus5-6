@@ -5,7 +5,7 @@ import { GLAZE_PARS, TONE, light, loadTexture } from './glaze.ts';
 const VERT = /* glsl */ `
 #include <common>
 #include <skinning_pars_vertex>
-varying vec2 vUv; varying vec3 vN, vW; varying float vAo;
+varying vec2 vUv; varying vec3 vN, vW; varying float vAo, vSide;
 #ifdef OUTLINE
 uniform float uLine;
 #endif
@@ -14,6 +14,7 @@ attribute vec3 color;
 #endif
 void main() {
   vUv = uv;
+  vSide = abs(normal.z);
   vec3 objectNormal = normal;
   vec3 transformed = position;
   #include <skinbase_vertex>
@@ -39,7 +40,7 @@ ${GLAZE_PARS}
 ${TONE}
 uniform sampler2D uPaint, uCracks;
 uniform float uMend, uFlash;
-varying vec2 vUv; varying vec3 vN, vW; varying float vAo;
+varying vec2 vUv; varying vec3 vN, vW; varying float vAo, vSide;
 void main() {
   vec3 n = normalize(vN);
   if (!gl_FrontFacing) n = -n;
@@ -47,9 +48,9 @@ void main() {
   vec3 base = texture2D(uPaint, vUv).rgb;
   vec3 k = texture2D(uCracks, vUv).rgb;
   /* 金継ぎ: ミスした回数だけ線が増える */
-  float gold = smoothstep(0.35, 0.65, k.r) * step(k.g * 255.0, uMend * 30.0 + 1.0) * step(0.5, uMend);
-  base = mix(base, vec3(0.86, 0.52, 0.12), gold);
-  vec3 c = glaze(base, n, v, smoothstep(0.1, 0.95, vAo), 1.0 + gold * 0.8);
+  float gold = smoothstep(0.35, 0.65, k.r) * step(k.g * 255.0, uMend * 30.0 + 1.0) * step(0.5, uMend) * smoothstep(0.30, 0.45, vSide) * step(0.3, 1.0 - vUv.y + 0.0001);
+  base = mix(base, vec3(0.93, 0.60, 0.14), gold);
+  vec3 c = glaze(base, n, v, smoothstep(0.1, 0.95, vAo), 1.0 + gold * 0.8) + gold * vec3(0.16, 0.10, 0.0);
   c = mix(c, vec3(1.0, 0.93, 0.76), uFlash);
   gl_FragColor = vec4(soften(c), 1.0);
   #include <colorspace_fragment>
