@@ -1,25 +1,26 @@
 import { STAGES, type HintKind } from '../core/stages.ts';
 import { dish, ICON, logo, pot, shardIcon } from './icons.ts';
-import { earned, MEDALS, type Medal } from './medals.ts';
+import { got, MEDALS, nextMedal, nextRule, tally, type Medal } from './medals.ts';
 import type { Device } from './input.ts';
-import { RULES, unlocked, type Save } from './save.ts';
+import { entry, RULES, unlocked, type Save } from './save.ts';
 import type { Rule } from '../core/session.ts';
 
 export type Screen = 'title' | 'shelf' | 'play' | 'pause' | 'clear' | 'credits' | 'medals';
-export type Command = 'start' | 'shelf' | 'title' | 'resume' | 'retry' | 'next' | 'credits' | 'medals' | 'pause' | 'full' | `stage:${number}` | `rule:${Rule}`;
+export type Command = 'start' | 'shelf' | 'title' | 'resume' | 'retry' | 'next' | 'credits' | 'medals' | 'close' | 'pause' | 'full' | `stage:${number}` | `rule:${Rule}` | `try:${Rule}` | `same:${Rule}`;
 export interface ClearInfo { index: number; time: number; best: boolean; shards: boolean[]; misses: number }
 
 /** 無傷の通しの結果。index は最後にいた面 */
 export interface RunInfo { index: number; done: boolean; time: number; best: boolean; shards: number; reach: number }
 const RULE: Record<Rule, { name: string; note: string }> = {
   normal: { name: 'ふつう', note: '割れても、最後に鳴らした風鈴から戻ります' },
-  bare: { name: '風鈴なし', note: '風鈴がありません。割れたら、その面の初めから' },
-  flawless: { name: '無傷', note: '6面を続けて。一度でも割れたら、1面から' },
+  bare: { name: '風鈴なし', note: '高難易度。風鈴がなく、割れたら面の初めから' },
+  flawless: { name: '無傷', note: '超高難易度。6面を続けて、割れたら1面から' },
 };
 
 export const clock = (s: number): string => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 const item = (cmd: Command, text: string, main = false): string => `<button class="item${main ? ' main' : ''}" data-cmd="${cmd}">${text}</button>`;
+const pair = (...b: string[]): string => `<div class="pair">${b.join('')}</div>`;
 
 export class Ui {
   screen: Screen = 'title';
@@ -36,21 +37,21 @@ export class Ui {
     <section class="screen" id="hud"><div class="count" id="count"></div><button class="round" id="pauseBtn" data-cmd="pause" aria-label="止める">${ICON.pause}</button></section>
     <div id="hints"></div><div id="stageName"></div>
     <div id="touch"><div class="pad" id="bL">${ICON.left}</div><div class="pad" id="bR">${ICON.right}</div><div class="pad" id="bJ">${ICON.jump}</div><div class="pad" id="bF">${ICON.flip}</div></div>
-    <section class="screen" id="title">${logo()}<p class="lead">飛べない土笛の鳥が、空へ落ちる</p><div id="seal"></div><div class="menu">${item('start', 'はじめる', true)}${item('shelf', '器の棚')}</div></section>
-    <section class="screen" id="shelf"><div class="bar"><button class="round" data-cmd="title" aria-label="戻る">${ICON.left}</button><h2>器の棚</h2><div class="rules" role="group" aria-label="遊び方"></div><p class="ruleNote"></p><button class="medalBtn" data-cmd="medals"></button></div><div class="shelves"></div></section>
-    <section class="screen center" id="medals"><div class="plate"><h2>実績の豆皿</h2><ul></ul><div class="menu">${item('shelf', '器の棚へ', true)}</div></div></section>
-    <section class="screen center" id="pause"><div class="plate"><h2>ひと休み</h2><div class="cols"><div class="menu">${item('resume', 'つづける', true)}${item('retry', '初めから')}${item('shelf', '器の棚へ')}<p class="note">ここでやめるか、画面を閉じると、次は1面からです</p></div><hr class="rule"><div>
+    <section class="screen" id="title">${logo()}<p class="lead">飛べない土笛の鳥が、空へ落ちる</p><div id="seal"></div><div class="card"><div class="rules" role="group" aria-label="難しさ"></div><p class="ruleNote"></p><div class="goal"></div></div><div class="menu">${item('start', 'はじめる', true)}${item('shelf', '器の棚')}</div></section>
+    <section class="screen" id="shelf"><div class="bar"><button class="round" data-cmd="title" aria-label="戻る">${ICON.left}</button><h2>器の棚</h2><div class="rules" role="group" aria-label="難しさ"></div><p class="ruleNote"></p><button class="medalBtn" data-cmd="medals"></button></div><div class="shelves"></div></section>
+    <section class="screen center" id="medals"><div class="plate"><h2>実績の豆皿</h2><div class="groups"></div><div class="menu">${item('close', '戻る', true)}</div></div></section>
+    <section class="screen center" id="pause"><div class="plate"><h2>ひと休み</h2><div class="cols"><div class="menu">${item('resume', 'つづける', true)}${item('retry', '初めから')}${pair(item('shelf', '器の棚へ'), item('title', 'タイトルへ'))}<p class="note">ここでやめるか、画面を閉じると、次は1面からです</p></div><hr class="rule"><div>
       <div class="row"><label for="vm">曲</label><input id="vm" type="range" min="0" max="1" step="0.1"></div><div class="row"><label for="vs">効果音</label><input id="vs" type="range" min="0" max="1" step="0.1"></div>
       <div class="row"><span id="calmL">揺れを控える</span><button class="switch" id="calm" aria-labelledby="calmL"></button></div>${document.fullscreenEnabled ? `<div class="row"><span>画面いっぱいに表示</span><button class="round" data-cmd="full" aria-label="全画面">${ICON.full}</button></div>` : ''}</div></div></div></section>
     <section class="screen" id="clear"><div class="plate"><h2></h2><dl class="facts"></dl><div class="menu"></div></div></section>
-    <section class="screen center" id="credits"><div class="plate"><h2>ありがとう</h2><p>6つの器が、すべて焼き上がりました。</p><p>絵、動き、音、曲、ステージは、すべてこのゲームのためにAI（Claude）が作りました。</p><p>書体: Zen Antique Soft（SIL OFL 1.1）<br>描画: three.js（MIT）</p><div class="menu">${item('shelf', '器の棚へ', true)}</div></div></section>
+    <section class="screen center" id="credits"><div class="plate"><h2>ありがとう</h2><p>6つの器が、すべて焼き上がりました。</p><p>絵、動き、音、曲、ステージは、すべてこのゲームのためにAI（Claude）が作りました。</p><p>書体: Zen Antique Soft（SIL OFL 1.1）<br>描画: three.js（MIT）</p><div class="menu"></div></div></section>
     <div id="toast" role="status"></div>`;
     root.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-cmd]');
       if (!b) return;
       const c = b.dataset.cmd as Command;
-      this.onSound(c === 'title' || c === 'resume' ? 'back' : 'ok');
-      if (c.startsWith('rule:')) { this.onCommand(c); $(`[data-cmd="${c}"]`).focus(); return; }
+      this.onSound(c === 'title' || c === 'resume' || c === 'close' ? 'back' : 'ok');
+      if (c.startsWith('rule:')) { this.onCommand(c); $(`#${this.screen} .rules [data-cmd="${c}"]`).focus(); return; }
       b.blur();
       this.onCommand(c);
     });
@@ -70,31 +71,58 @@ export class Ui {
     $('#hints').querySelectorAll<HTMLElement>('.hint').forEach((h) => { h.innerHTML = this.hintBody(h.dataset.kind as HintKind, d); });
   }
 
+  /** 実績の画面を閉じたときに戻る先 */
+  under: Screen = 'title';
   show(s: Screen): void {
+    if (s === 'medals') this.under = this.screen;
     this.screen = s;
-    for (const id of ['title', 'shelf', 'pause', 'clear', 'credits', 'medals']) $(`#${id}`).classList.toggle('show', id === s || (id === 'shelf' && s === 'medals'));
+    for (const id of ['title', 'shelf', 'pause', 'clear', 'credits', 'medals']) $(`#${id}`).classList.toggle('show', id === s || (id === this.under && s === 'medals'));
     $('#hud').classList.toggle('show', s === 'play');
     $('#touch').classList.toggle('show', s === 'play');
     $('#hints').style.display = s === 'play' ? '' : 'none';
     const rule = this.save.rule;
-    if (s === 'title') $('#title [data-cmd=start]').innerHTML = rule === 'flawless' ? '無傷に挑む' : `${this.save.stages[0].clear || this.save.last ? 'つづきから' : 'はじめる'}${rule === 'bare' ? '<small>風鈴なし</small>' : ''}`;
-    if (s === 'title') { const r = this.save.run; $('#seal').innerHTML = r.clear ? `<b>無傷</b>${clock(r.best)}` : ''; }
     if (s === 'pause') { $('#pause [data-cmd=retry]').textContent = rule === 'flawless' ? '1面から' : '初めから'; $('#pause .note').hidden = rule !== 'flawless'; }
-    if (s === 'shelf') this.fillShelf();
-    if (s === 'medals') { const got = earned(this.save); $('#medals ul').innerHTML = MEDALS.map((m, i) => `<li class="${got[i] ? 'got' : ''}">${dish(m.art, got[i])}<div><b>${m.name}</b><span>${m.how}</span></div></li>`).join(''); }
-    $('#toast').classList.toggle('low', s === 'shelf' || s === 'medals');
+    if (s === 'title' || s === 'shelf') this.refresh();
+    if (s === 'credits') $('#credits .menu').innerHTML = this.leads('normal') + item('shelf', '器の棚へ', !nextRule(this.save, 'normal'));
+    if (s === 'medals') $('.groups').innerHTML = RULES.map((r) => `<section><h3>${RULE[r].name}<em>${tally(this.save, r).join('/')}</em></h3><ul>${MEDALS.filter((m) => m.rule === r).map((m) => { const ok = got(m, this.save); return `<li class="${ok ? 'got' : ''}">${dish(m.art, ok)}<div><b>${m.name}</b><span>${m.how}</span></div><em>${ok ? ICON.check : `${Math.min(m.have(this.save), m.need)}/${m.need}`}</em></li>`; }).join('')}</ul></section>`).join('');
+    $('#toast').classList.toggle('low', s === 'shelf' || (s === 'medals' && this.under === 'shelf'));
     (document.activeElement as HTMLElement | null)?.blur?.();
     this.toast();
   }
 
-  fillShelf(): void {
-    const { rule, run, bare, stages } = this.save;
-    const done: Record<Rule, boolean> = { normal: stages.every((r) => r.clear), bare: bare.every((r) => r.clear), flawless: run.clear };
-    $('.rules').innerHTML = RULES.map((k) => `<button data-cmd="rule:${k}" aria-pressed="${k === rule}">${RULE[k].name}${done[k] ? `<i>${ICON.check}</i>` : ''}</button>`).join('');
-    $('.ruleNote').textContent = RULE[rule].note;
-    const got = earned(this.save), n = got.filter(Boolean).length;
-    $('.medalBtn').innerHTML = `${dish(MEDALS[4].art, n > 0)}<span>実績</span>${n}/${MEDALS.length}`;
+  /** 選んだ難しさに合わせて、題名と棚を書き直す */
+  refresh(): void {
+    const s = this.save, { rule, run } = s;
+    const tabs = RULES.map((k) => { const [n, of] = tally(s, k); return `<button data-cmd="rule:${k}" aria-pressed="${k === rule}"${n === of ? ' class="full"' : ''}>${RULE[k].name}<small>実績 ${n}/${of}</small></button>`; }).join('');
+    document.querySelectorAll('.rules').forEach((e) => { e.innerHTML = tabs; });
+    document.querySelectorAll('.ruleNote').forEach((e) => { e.textContent = RULE[rule].note; });
+    const n = MEDALS.filter((m) => got(m, s)).length;
+    $('.medalBtn').innerHTML = `${dish(MEDALS[7].art, n > 0)}<span>実績</span>${n}/${MEDALS.length}`;
     $('.medalBtn').setAttribute('aria-label', `実績の豆皿 ${MEDALS.length}枚のうち${n}枚`);
+    const i = entry(s), begun = rule === 'normal' ? s.stages[0].clear || s.last > 0 : i > 0;
+    $('#title [data-cmd=start]').innerHTML = rule === 'flawless' ? '無傷に挑む' : `${rule === 'bare' ? '風鈴なしで挑む' : begun ? 'つづきから' : 'はじめる'}${begun ? `<small>${i + 1}面</small>` : ''}`;
+    $('#seal').innerHTML = run.clear ? `<b>無傷</b>${clock(run.best)}` : '';
+    $('.goal').innerHTML = this.goal();
+    this.fillShelf();
+  }
+
+  /** 次に狙う実績。その難しさでそろっていれば、ひとつ上へ誘う */
+  private goal(): string {
+    const s = this.save, m = nextMedal(s, s.rule), up = nextRule(s, s.rule);
+    const row = (cmd: Command, icon: string, small: string, big: string, end: string): string => `<button data-cmd="${cmd}">${icon}<span><small>${small}</small>${big}</span><em>${end}</em>${ICON.right}</button>`;
+    // 6面を越えて、まだ風鈴なしに触れていなければ、欠片集めより先に誘う
+    const fresh = s.rule === 'normal' && s.stages.every((r) => r.clear) && !tally(s, 'bare')[0];
+    if (m && !fresh) return row('medals', dish(m.art, false), `次の実績「${m.name}」`, m.how, `${Math.min(m.have(s), m.need)}/${m.need}`);
+    if (up) return row(`rule:${up}`, dish(MEDALS.find((x) => x.rule === up)!.art, false), m ? '6面すべてを通しました' : '実績が、そろいました', `次は「${RULE[up].name}」へ`, '');
+    return row('medals', dish(MEDALS[8].art, true), '実績が、そろいました', '実績を見る', '');
+  }
+  /** ひとつ上の難しさへ進む主ボタン。もう越えていれば何も出さない */
+  private leads(rule: Rule): string { const up = nextRule(this.save, rule); return up ? item(`try:${up}`, `「${RULE[up].name}」に挑む`, true) : ''; }
+  /** 結果の画面に添える、次の実績までの数 */
+  private ahead(rule: Rule): string { const m = nextMedal(this.save, rule); return m ? `<dt>${m.name}まで</dt><dd>${Math.min(m.have(this.save), m.need)}/${m.need}</dd>` : ''; }
+
+  private fillShelf(): void {
+    const { rule, run, bare, stages } = this.save;
     if (rule === 'flawless') {
       // 始められるのは1面だけ。届いたところまでの器が見える
       $('.shelves').innerHTML = STAGES.map((d, i) => {
@@ -154,8 +182,14 @@ export class Ui {
 
   clear(c: ClearInfo): void {
     $('#clear h2').textContent = c.index === STAGES.length - 1 ? '空へ、落ちた' : '焼き上がり';
-    $('#clear .facts').innerHTML = `<dt>器</dt><dd>${STAGES[c.index].name}</dd><dt>時間</dt><dd>${c.best ? '<span class="best">最速</span> ' : ''}${clock(c.time)}</dd><dt>金の欠片</dt><dd class="count">${c.shards.map(shardIcon).join('')}</dd><dt>継いだ数</dt><dd>${c.misses}</dd>`;
-    $('#clear .menu').innerHTML = (c.index === STAGES.length - 1 ? item('credits', 'おわりに', true) : item('next', '次の器へ', true)) + item('retry', 'もう一度') + item('shelf', '器の棚へ');
+    $('#clear .facts').innerHTML = `<dt>器</dt><dd>${STAGES[c.index].name}</dd><dt>時間</dt><dd>${c.best ? '<span class="best">最速</span> ' : ''}${clock(c.time)}</dd><dt>金の欠片</dt><dd class="count">${c.shards.map(shardIcon).join('')}</dd><dt>継いだ数</dt><dd>${c.misses ? '' : '<span class="best">割れずに</span> '}${c.misses}</dd>`;
+    const { rule, stages, bare } = this.save, last = c.index === STAGES.length - 1, all = (rule === 'bare' ? bare : stages).every((r) => r.clear);
+    // 全部越えたら上の難しさへ。途中でも、割れずに通せた面は「風鈴なし」に誘う
+    const up = last && all ? this.leads(rule) : '';
+    const again = !last && rule === 'normal' && !c.misses && !bare[c.index].clear ? item('same:bare', '風鈴なしでもう一度') : '';
+    const go = last ? (rule === 'normal' ? item('credits', 'おわりに', !up) : all ? '' : item('start', '残りの器へ', true)) : item('next', '次の器へ', true);
+    if (!(up && go) && !again) $('#clear .facts').innerHTML += this.ahead(rule);
+    $('#clear .menu').innerHTML = up + go + again + pair(item('retry', 'もう一度'), item('shelf', '器の棚へ', !up && !go));
     this.show('clear');
   }
 
@@ -165,8 +199,9 @@ export class Ui {
     $('#clear h2').textContent = c.done ? '無傷で、空へ' : '割れた';
     $('#clear .facts').innerHTML = c.done
       ? `<dt>6面の時間</dt><dd>${c.best ? '<span class="best">最速</span> ' : ''}${clock(c.time)}</dd><dt>金の欠片</dt><dd>${c.shards}/${n * 3}</dd><dt>割れた数</dt><dd>0</dd>`
-      : `<dt>届いた器</dt><dd>${c.index + 1}/${n}</dd><dt>いちばん遠く</dt><dd>${c.reach + 1}/${n}</dd><dt>時間</dt><dd>${clock(c.time)}</dd>`;
-    $('#clear .menu').innerHTML = (c.done ? item('credits', 'おわりに', true) : '') + item('retry', '1面から', !c.done) + item('shelf', '器の棚へ');
+      : `<dt>届いた器</dt><dd>${c.index + 1}/${n}</dd><dt>いちばん遠く</dt><dd>${c.reach + 1}/${n}</dd><dt>時間</dt><dd>${clock(c.time)}</dd>${this.ahead('flawless')}`;
+    // 割れた面だけを、風鈴なしで練習できるようにする
+    $('#clear .menu').innerHTML = (c.done ? item('credits', 'おわりに', true) : item('retry', '1面から', true) + item('same:bare', 'この面だけ練習')) + pair(c.done ? item('retry', '1面から') : item('title', 'タイトルへ'), item('shelf', '器の棚へ'));
     this.show('clear');
   }
 
@@ -200,7 +235,7 @@ export class Ui {
   }
   press(): void { const a = document.activeElement as HTMLElement; if (this.targets().includes(a)) a.click(); else this.confirm(); }
   private confirm(): void { this.targets().find((e) => e.classList.contains('main'))?.click(); }
-  goBack(): void { const c: Partial<Record<Screen, Command>> = { shelf: 'title', pause: 'resume', credits: 'shelf', clear: 'shelf', medals: 'shelf' }; const k = c[this.screen]; if (k) { this.onSound('back'); this.onCommand(k); } }
+  goBack(): void { const c: Partial<Record<Screen, Command>> = { shelf: 'title', pause: 'resume', credits: 'shelf', clear: 'shelf', medals: 'close' }; const k = c[this.screen]; if (k) { this.onSound('back'); this.onCommand(k); } }
 
   private key(e: KeyboardEvent): void {
     if (this.screen === 'play') return;

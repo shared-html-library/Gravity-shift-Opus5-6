@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RESPAWN_STEPS, Session, type Rule } from '../src/core/session.ts';
 import { STAGES } from '../src/core/stages.ts';
-import { earned } from '../src/app/medals.ts';
-import { emptySave, readSave, recordRun, recordStage, unlocked } from '../src/app/save.ts';
+import { earned, nextMedal, nextRule, tally } from '../src/app/medals.ts';
+import { emptySave, entry, readSave, recordRun, recordStage, unlocked } from '../src/app/save.ts';
 
 const NONE = { left: false, right: false, jump: false, flip: false };
 /** 探索で見つけた入力を最後まで流す */
@@ -54,12 +54,24 @@ test('保存: 前の版の記録を読み込め、壊れた値は捨てる', () 
   const s = emptySave(); s.rule = 'flawless'; recordRun(s, 5, true, 200, 12); assert.deepEqual(readSave(JSON.stringify(s)), s);
 });
 test('豆皿: 条件を満たしたときだけ手に入る', () => {
-  const s = emptySave(), got = (): string => earned(s).map(Number).join('');
-  STAGES.forEach((_, i) => recordStage(s, 'normal', i, 50, [true, true, true])); assert.equal(got(), '000000');
-  recordStage(s, 'bare', 2, 50, [false, false, false]); assert.equal(got(), '100000');
-  STAGES.forEach((_, i) => recordStage(s, 'bare', i, 50, [true, true, false])); assert.equal(got(), '110000');
-  STAGES.forEach((_, i) => recordStage(s, 'bare', i, 50, [false, false, true])); assert.equal(got(), '111000');
-  recordRun(s, 3, false, 0, 0); assert.equal(got(), '111000'); recordRun(s, 4, false, 0, 0); assert.equal(got(), '111100');
-  recordRun(s, 5, true, 200, 17); assert.equal(got(), '111110'); recordRun(s, 5, true, 300, 18); assert.equal(got(), '111111');
+  const s = emptySave(), have = (): string => earned(s).map(Number).join('').replace(/(...)(?=.)/g, '$1 '); assert.equal(have(), '000 000 000');
+  recordStage(s, 'normal', 0, 50, [true, true, true]); assert.equal(have(), '100 000 000');
+  STAGES.forEach((_, i) => recordStage(s, 'normal', i, 50, [true, true, true])); assert.equal(have(), '111 000 000');
+  recordStage(s, 'bare', 2, 50, [false, false, false]); assert.equal(have(), '111 100 000');
+  STAGES.forEach((_, i) => recordStage(s, 'bare', i, 50, [true, true, false])); assert.equal(have(), '111 110 000');
+  STAGES.forEach((_, i) => recordStage(s, 'bare', i, 50, [false, false, true])); assert.equal(have(), '111 111 000');
+  recordRun(s, 3, false, 0, 0); assert.equal(have(), '111 111 000'); recordRun(s, 5, false, 0, 0); assert.equal(have(), '111 111 100');
+  recordRun(s, 5, true, 200, 17); assert.equal(have(), '111 111 110'); recordRun(s, 5, true, 300, 18); assert.equal(have(), '111 111 111');
   assert.deepEqual(earned(readSave(JSON.stringify(s))), earned(s));
+});
+test('導線: 次の実績と、ひとつ上の難しさを正しく示す', () => {
+  const s = emptySave(); assert.equal(nextMedal(s, 'normal')?.name, '初めの器'); assert.equal(nextRule(s, 'normal'), 'bare'); assert.deepEqual(tally(s, 'bare'), [0, 3]);
+  STAGES.forEach((_, i) => recordStage(s, 'bare', i, 50, [true, true, true])); assert.equal(nextMedal(s, 'normal'), undefined); assert.equal(nextRule(s, 'normal'), 'flawless'); assert.deepEqual(tally(s, 'bare'), [3, 3]);
+  recordRun(s, 5, true, 200, 18); assert.equal(nextRule(s, 'normal'), undefined); assert.equal(nextMedal(s, 'flawless'), undefined);
+});
+test('導線: 題名から始める面', () => {
+  const s = emptySave(); assert.equal(entry(s), 0); STAGES.forEach((_, i) => recordStage(s, 'normal', i, 50, [true, true, true])); s.last = 5; assert.equal(entry(s), 5);
+  s.rule = 'bare'; assert.equal(entry(s), 0); recordStage(s, 'bare', 0, 50, [true, true, false]); assert.equal(entry(s), 1);
+  STAGES.forEach((_, i) => { if (i) recordStage(s, 'bare', i, 50, [true, true, i !== 3]); }); recordStage(s, 'bare', 0, 50, [true, true, true]); assert.equal(entry(s), 3);
+  recordStage(s, 'bare', 3, 50, [true, true, true]); assert.equal(entry(s), 0); s.rule = 'flawless'; assert.equal(entry(s), 0);
 });

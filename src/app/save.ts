@@ -35,6 +35,13 @@ export function loadSave(): Save {
 export function writeSave(s: Save): void { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 保存できない環境でも遊べる */ } }
 export const unlocked = (s: Save, i: number): boolean => i === 0 || s.stages[i - 1].clear || s.stages[i].clear;
 
+/** 題名から始める面。風鈴なしは、まだ越えていない最初の面(すべて越えたら、欠片の残る面) */
+export function entry(s: Save): number {
+  if (s.rule === 'flawless') return 0;
+  if (s.rule === 'normal') return s.last;
+  const rest = (f: (r: StageRecord) => boolean): number => s.bare.findIndex((r, i) => unlocked(s, i) && f(r));
+  return Math.max(0, [rest((r) => !r.clear), rest((r) => !r.shards.every(Boolean))].find((i) => i >= 0) ?? 0);
+}
 /** 1面の達成を書き込む。難しい遊び方での達成は、易しいほうの記録にも入れる。返り値は、その遊び方での最速か */
 export function recordStage(s: Save, rule: Rule, i: number, time: number, shards: boolean[]): boolean {
   let best = false;

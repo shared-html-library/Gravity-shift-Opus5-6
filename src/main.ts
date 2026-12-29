@@ -4,8 +4,8 @@ import { Sound, guarded } from './app/audio.ts';
 import { Game } from './app/game.ts';
 import { InputHub } from './app/input.ts';
 import { Quality } from './app/quality.ts';
-import { loadSave, recordRun, recordStage, RULES, writeSave } from './app/save.ts';
-import { earned, MEDALS } from './app/medals.ts';
+import { entry, loadSave, recordRun, recordStage, RULES, writeSave } from './app/save.ts';
+import { earned, got, MEDALS } from './app/medals.ts';
 import type { Rule } from './core/session.ts';
 import { Ui, type Command, type RunInfo } from './app/ui.ts';
 import { Wipe } from './app/wipe.ts';
@@ -42,7 +42,7 @@ const runInfo = (i: number, done: boolean, best: boolean): RunInfo => ({ index: 
 function begin(i: number): void { run.time = run.shards = 0; play(flawless() ? 0 : i); }
 function play(i: number): void {
   clearTimeout(clearTimer);
-  if (!flawless()) save.last = i;
+  if (save.rule === 'normal') save.last = i;
   writeSave(save);
   game.start(i, 'play', save.rule);
   game.paused = false;
@@ -51,6 +51,7 @@ function play(i: number): void {
   ui.show('play'); veil.measure();
   input.reset(); input.enabled = true;
 }
+function setRule(r: Rule): void { save.rule = r; writeSave(save); }
 function toMenu(screen: 'title' | 'shelf'): void {
   clearTimeout(clearTimer);
   input.enabled = false; game.paused = false;
@@ -72,9 +73,12 @@ ui.onCommand = (c: Command) => {
   else if (c === 'full') { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => {}); }
   else if (c === 'credits') ui.show('credits');
   else if (c === 'medals') ui.show('medals');
-  else if (c === 'shelf' && ui.screen === 'medals') ui.show('shelf');
-  else if (c.startsWith('rule:')) { save.rule = c.slice(5) as Rule; writeSave(save); ui.fillShelf(); }
-  else if (c === 'start') void wipe.through(() => begin(save.last));
+  else if (c === 'close') ui.show(ui.under);
+  else if (c.startsWith('rule:')) { setRule(c.slice(5) as Rule); ui.refresh(); }
+  // 結果の画面から、ひとつ上の遊び方へ。try は初めから、same は今の面で
+  else if (c.startsWith('try:')) void wipe.through(() => { setRule(c.slice(4) as Rule); begin(entry(save)); });
+  else if (c.startsWith('same:')) void wipe.through(() => { setRule(c.slice(5) as Rule); begin(game.stage); });
+  else if (c === 'start') void wipe.through(() => begin(entry(save)));
   else if (c === 'retry') void wipe.through(() => begin(flawless() ? 0 : game.stage));
   else if (c === 'next') void wipe.through(() => play(Math.min(STAGES.length - 1, game.stage + 1)));
   else if (c === 'shelf' || c === 'title') void wipe.through(() => toMenu(c));
@@ -85,8 +89,9 @@ ui.onAward = () => sound.checkpoint();
 /** 記録を書く前と後を比べ、新しく手に入れた豆皿を知らせる */
 function withAwards(write: () => void): void {
   const before = earned(save); write();
-  const fresh = MEDALS.filter((m, i) => !before[i] && m.got(save));
-  if (fresh.length) ui.award(fresh);
+  const fresh = MEDALS.filter((m, i) => !before[i] && got(m, save));
+  // 難しいものから見せる
+  if (fresh.length) ui.award(fresh.reverse());
 }
 ui.onSetting = () => { sound.setVolumes({ music: save.music, sfx: save.sfx }); game.rig.calm = save.calm; writeSave(save); };
 game.rig.calm = save.calm;
@@ -136,7 +141,7 @@ game.onEvent = (e, s) => {
         clearTimer = window.setTimeout(() => { if (end) ui.runEnd(runInfo(i, true, top)); else void wipe.through(() => play(i + 1)); }, 1500);
         break;
       }
-      save.last = Math.min(STAGES.length - 1, i + 1);
+      if (s.rule === 'normal') save.last = Math.min(STAGES.length - 1, i + 1);
       writeSave(save);
       clearTimer = window.setTimeout(() => ui.clear({ index: i, time: s.seconds, best, shards: s.shards, misses: s.misses }), 1500);
     }
