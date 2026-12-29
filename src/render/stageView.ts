@@ -144,8 +144,8 @@ export class StageView {
       if (h.look === 'ball') {
         const parts: THREE.BufferGeometry[] = [dress(new THREE.SphereGeometry(h.w * 0.30, 20, 14), MEANING.dangerDark)];
         const R = h.w / 2;
-        for (let k = 0; k < 11; k++) parts.push(place(plate(R * 0.55, R * 0.92, k + i, red, tip, clay, 0.10), Math.cos(k / 11 * 6.283) * R * 0.28, Math.sin(k / 11 * 6.283) * R * 0.28, (k % 2 - 0.5) * 0.16, k / 11 * 6.283 - Math.PI / 2));
-        for (let k = 0; k < 5; k++) parts.push(place(plate(R * 0.5, R * 0.7, k + 40, red, tip, clay, 0.10).rotateX(1.0), Math.cos(k / 5 * 6.283) * R * 0.2, Math.sin(k / 5 * 6.283) * R * 0.2, R * 0.22, k / 5 * 6.283 - Math.PI / 2));
+        for (let k = 0; k < 11; k++) parts.push(place(plate(R * 0.55, R * 0.92, k + i, red, tip, clay, 0.19), Math.cos(k / 11 * 6.283) * R * 0.28, Math.sin(k / 11 * 6.283) * R * 0.28, (k % 2 - 0.5) * 0.16, k / 11 * 6.283 - Math.PI / 2));
+        for (let k = 0; k < 5; k++) parts.push(place(plate(R * 0.5, R * 0.7, k + 40, red, tip, clay, 0.19).rotateX(1.0), Math.cos(k / 5 * 6.283) * R * 0.2, Math.sin(k / 5 * 6.283) * R * 0.2, R * 0.22, k / 5 * 6.283 - Math.PI / 2));
         const m = new THREE.Mesh(merge(parts)!, mat);
         m.position.set(h.x, h.y, 0);
         this.balls.push(m);
@@ -186,14 +186,15 @@ export class StageView {
           float pil = (1.0 - smoothstep(pw - 0.03, pw, px)) * step(0.01, pw) * (1.0 - uOn);
           c = mix(c, mix(vec3(0.95, 0.24, 0.04), vec3(1.0, 0.80, 0.42), 1.0 - smoothstep(pw * 0.4, pw * 0.5, px)), pil * (1.0 - a)); a = max(a, pil);
           /* 点く前の予告: 細い筋と、走る火の粉 */
-          float line = (1.0 - smoothstep(0.02, 0.05, abs(vP.x))) * (0.35 + 0.65 * step(0.5, fract(y * 1.6 - uTime * 5.0)));
+          float line = (1.0 - smoothstep(0.05, 0.08, abs(vP.x))) * (0.35 + 0.65 * step(0.5, fract(y * 1.6 - uTime * 5.0)));
           float warn = line * uWarn * (1.0 - uOn);
           c = mix(c, vec3(1.0, 0.42, 0.12), warn * (1.0 - a)); a = max(a, warn);
           /* 消えている間も、通り道が分かる薄い点線 */
           float idle = (1.0 - smoothstep(0.035, 0.055, abs(vP.x))) * step(0.52, fract(y * 1.2)) * (1.0 - uOn) * (1.0 - uWarn);
           c = mix(c, vec3(0.86, 0.22, 0.10), idle * (1.0 - a)); a = max(a, idle);
           /* 危ない幅の全体を、淡い熱気の柱で見せる */
-          float hot = (1.0 - smoothstep(0.30, 0.36, abs(vP.x + 0.03 * sin(y * 5.0 - uTime * 4.0)))) * (0.20 + 0.16 * uWarn) * (1.0 - uOn);
+          float hot = (1.0 - smoothstep(0.30, 0.36, abs(vP.x + 0.03 * sin(y * 5.0 - uTime * 4.0)))) * (0.22 + 0.22 * uWarn * (0.6 + 0.4 * sin(uTime * 26.0))) * (1.0 - uOn);
+          float rail = (1.0 - smoothstep(0.018, 0.045, abs(abs(vP.x + 0.03 * sin(y * 5.0 - uTime * 4.0)) - 0.33))) * (0.75 + 0.25 * uWarn) * (1.0 - uOn); hot = max(hot, rail);
           c = mix(vec3(0.98, 0.42, 0.20), c, a / max(1e-3, a + hot * (1.0 - a))); a = a + hot * (1.0 - a);
           if (a < 0.01) discard; gl_FragColor = vec4(c, a);
           #include <colorspace_fragment>
@@ -233,15 +234,16 @@ export class StageView {
           void main(){ /* 次に落ちる向きへ波が流れる。矢羽と同じ「押す力」の印 */
             float n = max(1.0, floor(uSize.x / 1.45 + 0.5)), cw = uSize.x / n;
             float cx = vP.x / cw + n * 0.5, fx = (fract(cx) - 0.5) * cw, odd = mod(floor(cx), 2.0);
-            float u = vP.y * uDir + abs(fx) * 0.62 + fx * fx * 0.35 - uTime * 2.6 + odd * 0.45;
+            /* 筆で引いた三日月形の払い。端へ向かって細く消える */
+            float t = clamp(abs(fx) / (cw * 0.47), 0.0, 1.0), u = vP.y * uDir + t * t * 0.42 - uTime * 2.6 + odd * 0.45 + 0.05 * sin(fx * 5.0 + floor(cx) * 2.0);
             float c = fract(u / 0.9) * 0.9 - 0.45, w = fwidth(u) * 1.2;
-            float th = 0.13 + 0.10 * uHit;
-            float a = (1.0 - smoothstep(th - w, th, abs(c))) * (1.0 - smoothstep(cw * 0.40, cw * 0.46, abs(fx)));
+            float th = (0.155 + 0.10 * uHit) * sqrt(max(0.0, 1.0 - t * t)) * (0.94 + 0.06 * sin(fx * 9.0 + floor(cx)));
+            float a = (1.0 - smoothstep(th - w, th, abs(c))) * step(t, 0.99) * step(0.012, th);
             vec3 col = mix(uC, vec3(0.90, 0.83, 1.0), smoothstep(0.0, 0.10, c) * 0.55);
             float v = vP.y / uSize.y + 0.5, fade = smoothstep(0.0, 0.22, v) * smoothstep(1.0, 0.78, v);
-            float side = smoothstep(uSize.x * 0.5, uSize.x * 0.5 - 0.25, abs(vP.x));
+            float side = smoothstep(uSize.x * 0.5, uSize.x * 0.5 - min(0.9, uSize.x * 0.28), abs(vP.x) + 0.12 * sin(vP.y * 2.1 + uTime * 1.3));
             float veil = 0.17 + 0.14 * uHit;
-            col = mix(uC, col, a); a = max(a * 0.88, veil) * fade * side;
+            col = mix(uC, col, a); a = max(a * 0.92 * mix(0.55, 1.0, side), veil * side) * fade;
             if (a < 0.01) discard; gl_FragColor = vec4(col, a);
             #include <colorspace_fragment>
           }`,

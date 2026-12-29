@@ -281,6 +281,7 @@ export class Game {
 
     view.update(dt, this.clock, s.level, alpha, STEP, { x, y, vx: p.vx, gravity: p.gravity, visible: s.state === 'play' }, this.rig.camera.position);
     this.back!.update(dt, this.rig.camera, p.gravity === -1);
+    this.fx.bird.set(x, y);
     this.fx.update(dt);
     this.onFrame(dt);
     this.renderer.render(this.scene, this.rig.camera);

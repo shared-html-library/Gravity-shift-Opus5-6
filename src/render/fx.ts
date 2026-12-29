@@ -13,6 +13,8 @@ export class Fx {
   private a: THREE.InstancedBufferAttribute;
   private b: THREE.InstancedBufferAttribute;
   private c: THREE.InstancedBufferAttribute;
+  /** 主人公の位置 */
+  readonly bird = new THREE.Vector2();
   /** 品質を下げたときに粒を間引く */
   density = 1;
 
@@ -24,12 +26,12 @@ export class Fx {
     this.a = mk(4); this.b = mk(4); this.c = mk(4);
     g.setAttribute('aPos', this.a); g.setAttribute('aShape', this.b); g.setAttribute('aCol', this.c);
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false,
-      vertexShader: `attribute vec4 aPos, aShape, aCol; varying vec2 vP; varying vec4 vC; varying float vK, vT;
+      transparent: true, depthWrite: false, uniforms: { uBird: { value: this.bird } },
+      vertexShader: `attribute vec4 aPos, aShape, aCol; varying vec2 vP, vWd; varying vec4 vC; varying float vK, vT;
         void main(){ vP = position.xy; vC = aCol; vK = aShape.w; vT = aCol.a; float c = cos(aShape.z), s = sin(aShape.z);
-          vec2 q = position.xy * aShape.xy; q = vec2(q.x*c - q.y*s, q.x*s + q.y*c);
+          vec2 q = position.xy * aShape.xy; q = vec2(q.x*c - q.y*s, q.x*s + q.y*c); vWd = aPos.xy + q;
           gl_Position = projectionMatrix * viewMatrix * vec4(aPos.xy + q, aPos.z, 1.0); }`,
-      fragmentShader: `varying vec2 vP; varying vec4 vC; varying float vK, vT;
+      fragmentShader: `uniform vec2 uBird; varying vec2 vWd; varying vec2 vP; varying vec4 vC; varying float vK, vT;
         void main(){
           float a = 0.0, r = length(vP), w = fwidth(r) * 1.2 + 0.001; vec3 c = vC.rgb;
           if (vK < 0.5) { /* 縁のはっきりした煙。消えぎわに欠けていく */
@@ -60,6 +62,8 @@ export class Fx {
             float tail = max(max(vP.x - 0.52, 0.05 - vP.x), abs(vP.y - 0.68 + (vP.x - 0.05) * 0.95) - 0.12);
             float d = min(head, min(stem, tail)); a = (1.0 - smoothstep(-w, w, d)) * (1.0 - smoothstep(0.65, 1.0, vT));
           }
+          /* 輪としぶきは、主人公のまわりだけ途切れて姿を隠さない */
+          if (vK > 4.5 || (vK > 1.5 && vK < 2.5)) a *= smoothstep(0.52, 0.82, length(vWd - uBird));
           if (a < 0.01) discard; gl_FragColor = vec4(c, a);
           #include <colorspace_fragment>
         }`,

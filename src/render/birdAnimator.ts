@@ -290,11 +290,12 @@ export class BirdAnimator {
     b.body.rotation.z = v.pitch;
     b.neck.rotation.z = v.neck - v.pitch * 0.45;
     b.head.rotation.set(v.headRoll, v.headYaw, v.headPitch - v.pitch * 0.45, 'YZX');
-    b.jaw.rotation.z = -Math.max(0, v.jaw) * 0.55;
+    b.jaw.rotation.z = -Math.max(0, v.jaw) * 0.46;
     const open = Math.max(0.02, v.eye) * (1 - THREE.MathUtils.clamp(v.happy, 0, 1));
     const happy = THREE.MathUtils.clamp(v.happy, 0.001, 1);
     for (const [tag, sgn] of [['L', 1], ['R', -1]] as const) {
-      b[`eye${tag}`].scale.set(open > 0.5 ? 1 : 0.7 + open * 0.6, Math.max(0.02, open), 1);
+      if (happy > 0.55) b[`eye${tag}`].scale.setScalar(0.001);
+      else b[`eye${tag}`].scale.set(open > 0.5 ? 1 : 0.7 + open * 0.6, Math.max(0.02, open), 1);
       b[`happy${tag}`].scale.setScalar(happy > 0.55 ? happy : 0.001);
       // 横から見て翼の形が読めるよう、画面の面に沿って振り上げ、体から離すぶんだけ外へ倒す
       const wo = Math.max(0, v.open);

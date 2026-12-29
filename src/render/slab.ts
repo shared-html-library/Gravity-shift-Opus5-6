@@ -108,9 +108,16 @@ export function slabMaterial(p: Palette, world: number): THREE.ShaderMaterial {
         float side = smoothstep(0.6, 0.9, abs(vN.x)) * (1.0 - front);
         float body_ = max(front, side);
         n = normalize(n - vec3(normalize(g + 1e-4), 0.0) * round_ * rim * 0.85 * front);
+        /* 胴は平らな板ではなく、器の腹のように上下と両端へ丸く回り込む */
+        float ny = vL.y / vH.y, ex = vH.x - abs(vL.x);
+        n = normalize(n + vec3(sign(vL.x) * (1.0 - smoothstep(0.0, 0.55, ex)) * 0.75, ny * abs(ny) * 0.55, 0.0) * front * (1.0 - rim * 0.6));
         /* 胴 */
-        vec2 uv = vec2(vL.x + vW.z * side, vL.y) / 2.5 + vec2(s * 0.37, s * 0.71);
-        float pat = smoothstep(0.24, 0.80, dot(texture2D(uPattern, uv).rgb, uPick));
+        /* 文様は端で切らず、二重線の枠の中へ長さに合わせて割り付ける */
+        float inner = max(vH.x - 0.34, 0.2), rep = max(1.0, floor(inner * 2.0 / 1.25 + 0.5));
+        vec2 uv = vec2(mix((vL.x + inner) / (inner * 2.0) * rep * 0.5, vW.z / 2.5, side), vL.y / 2.5) + vec2(floor(s * 8.0) * 0.5, s * 0.71);
+        float inFrame = mix(smoothstep(0.32, 0.35, ex), 1.0, side);
+        float ruled = (1.0 - smoothstep(0.012, 0.012 + px, abs(ex - 0.20))) + (1.0 - smoothstep(0.022, 0.022 + px, abs(ex - 0.28)));
+        float pat = max(smoothstep(0.24, 0.80, dot(texture2D(uPattern, uv).rgb, uPick)) * inFrame, min(1.0, ruled) * (1.0 - side));
         float wash = 0.72 + 0.28 * sin(vL.x * 1.1 + s * 5.0) * sin(vL.y * 1.7 + s);
         vec3 body = mix(uBody, uLine2, pat * wash * body_);
         #if WORLD == 3
@@ -125,7 +132,13 @@ export function slabMaterial(p: Palette, world: number): THREE.ShaderMaterial {
         body = mix(uBody, uLine2, pat * 0.22 * body_) + (irid * vec3(0.24, 0.50, 0.95) + 0.03) * ring * 0.55;
         body = mix(body, vec3(0.45, 0.60, 0.95), 1.0 - smoothstep(0.09, 0.15, m));
         #endif
-        body *= mix(0.55, 1.0, smoothstep(-0.13, -0.01, -sd) );
+        /* 上は空を受けて明るく、下は釉が濃くたまって沈む。釉だれの下には影が落ちる */
+        body *= mix(1.0, mix(0.60, 1.30, smoothstep(-0.95, 0.75, ny)), body_);
+        float under = min(vH.y - vL.y, (vH.y + vL.y) * 1.8);
+        body *= mix(0.50, 1.0, smoothstep(0.14, 0.52, under)) * mix(0.72, 1.0, smoothstep(0.0, 0.035, -sd));
+        /* 窓のような映り込みが、腹の上寄りを細く流れる */
+        float gleam = exp(-pow((ny - 0.30 + 0.05 * sin(vL.x * 0.9 + s * 6.0)) / 0.085, 2.0)) * (0.55 + 0.45 * sin(vL.x * 0.55 + s * 11.0)) * smoothstep(0.1, 0.5, ex);
+        body += (uRim * 0.17 + uLine2 * 0.10) * max(gleam, 0.0) * front;
         /* 釉は流れた先にたまって色が濃くなる。雪に見えないよう、縁から先へ色を変える */
         float depth = top ? vH.y - vL.y : vH.y + vL.y;
         vec3 glz = mix(uRim, uRimShade, smoothstep(0.03, 0.22, depth));
@@ -135,10 +148,15 @@ export function slabMaterial(p: Palette, world: number): THREE.ShaderMaterial {
         vec3 base = mix(body, glz, rim);
         /* 金継ぎ。長い足場に、割れて継いだ跡を1本だけ通す */
         float sx = (h1(s * 7.3) - 0.5) * vH.x * 1.1, hasSeam = step(2.2, vH.x);
-        float zig = 0.0; { float q = vL.y * 1.7 + s * 20.0, i = floor(q), f = fract(q); zig = mix(h1(i + s), h1(i + 1.0 + s), f) - 0.5; }
+        float zig = 0.0, S = floor(s * 97.0); { float q = vL.y * 1.7 + 8.0 + fract(s * 20.0), i = floor(q), f = fract(q); zig = mix(h1(i + S), h1(i + 1.0 + S), f) - 0.5; }
         float sm = abs(vL.x - sx - zig * 0.75 - vL.y * 0.25);
-        float gold = (1.0 - smoothstep(0.030, 0.030 + px, sm)) * hasSeam * front;
-        base = mix(base, vec3(0.93, 0.58, 0.10), gold); shineGold = gold;
+        /* 途中で細くなり、1か所で枝分かれする。盛り上がった金なので、片側が明るい */
+        float wd = 0.026 + 0.016 * sin(vL.y * 5.0 + s * 9.0), by = (h1(s * 3.1) - 0.5) * vH.y;
+        float br = abs((vL.x - sx - zig * 0.75 - vL.y * 0.25) - (vL.y - by) * 0.9 * (h1(s * 5.7) > 0.5 ? 1.0 : -1.0)) * 0.75;
+        float branch = (1.0 - smoothstep(0.018, 0.018 + px, br)) * step(by, vL.y) * (1.0 - smoothstep(0.35, 0.42, vL.y - by));
+        float gold = max(1.0 - smoothstep(wd, wd + px, sm), branch) * hasSeam * front;
+        float lit = smoothstep(-wd, wd, vL.x - sx - zig * 0.75 - vL.y * 0.25);
+        base = mix(base, mix(vec3(1.0, 0.78, 0.30), vec3(0.74, 0.40, 0.05), lit), gold); shineGold = gold;
         float ao = mix(0.55, 1.0, smoothstep(${SLAB_BACK.toFixed(2)}, 0.2, vW.z));
         /* 主人公の落とす影。どこに着くかの目印にもなる */
         vec2 q = vec2(vW.x - uBird.x, (vW.z - 0.05) * 0.75);
