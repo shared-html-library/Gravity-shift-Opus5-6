@@ -284,7 +284,7 @@ export class Game {
       this.rig.frame(dt, { x: s.def.goal.x + (wide ? h * a * 0.17 : 0), y: s.def.goal.y + (wide ? 0.5 * p.gravity : -3.6 + (p.gravity === 1 ? 0 : -1.5)), height: h }, 2.6);
     }
     else if (s.state === 'play') {
-      this.rig.floor = this.rig.wide ? s.level.platforms.reduce((m, q) => { const t = q.y + q.h / 2; return q.x + q.w / 2 > x && q.x - q.w / 2 < x + 15 && t < y && t > -7 ? Math.min(m, t) : m; }, Infinity) : Infinity;
+      this.rig.floor = this.rig.wide ? s.level.platforms.reduce((m, q) => { const t = q.y + q.h / 2; return q.x + q.w / 2 > x && q.x - q.w / 2 < x + 20 && t < y && t > -7 ? Math.min(m, t) : m; }, Infinity) : Infinity;
       this.rig.follow(dt, { x, y, vx: p.vx, g: p.gravity, facing: this.anim.facing });
     }
     else this.rig.follow(dt, { x, y: THREE.MathUtils.clamp(y, -7, 7), vx: 0, g: p.gravity, facing: this.anim.facing });

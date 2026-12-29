@@ -168,7 +168,7 @@ export class BirdAnimator {
         o.lp = toe(ph) * run; o.rp = toe(ph + Math.PI) * run;
       } else {
         const br = Math.sin(this.t * 2.3);
-        o.stretch = 0.012 * br; o.open = 0.02 + 0.015 * br; o.neck = 0.02 * br; o.crest = 0.03 * br;
+        o.stretch = 0.012 * br; o.open = 0.40 + 0.03 * br; o.lift = 0.10 + 0.03 * br; o.fan = 0.42; o.neck = 0.02 * br; o.crest = 0.03 * br;
         this.idle(dt, o);
       }
     } else {

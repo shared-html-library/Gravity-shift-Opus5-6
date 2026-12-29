@@ -20,12 +20,12 @@ export class Veil {
     const p = s.player, near = (x: number, w: number): boolean => Math.abs(x - p.x) < 26 + w / 2;
     const danger: Box[] = [], ground: Box[] = [], ends: Box[] = [];
     const add = (x: number, y: number, w: number, h: number): Box => { const [l, t] = at(x - w / 2, y + h / 2), [r, b] = at(x + w / 2, y - h / 2); return { l, t, r, b }; };
-    // 足場は、主人公から見て着地できる側の面だけを見る
+    // 足場は、主人公から見て着地できる側の面と、その下の縁の厚みまでを見る
     for (const q of s.level.platforms) if (near(q.x, q.w)) {
-      const y = q.y + (q.y > p.y ? -1 : 1) * q.h / 2;
-      ground.push(add(q.x, y, q.w, 0.16));
+      const d0 = q.y > p.y ? -1 : 1, th = Math.min(q.h, 1.1), y = q.y + d0 * (q.h - th) / 2;
+      ground.push(add(q.x, y, q.w, th));
       // 上の表示は、天井がただ通り過ぎるだけなら気にせず、着地の目印になる端だけを見る
-      if (q.y > p.y) for (const d of [-1, 1]) ends.push(add(q.x + d * (q.w / 2 - 0.2), y, 0.4, 0.16));
+      if (q.y > p.y) for (const d of [-1, 1]) ends.push(add(q.x + d * (q.w / 2 - 0.2), y, 0.4, th));
     }
     for (const h of s.level.hazards) if (near(h.x, h.w)) danger.push(add(h.x, h.y, h.w, h.h));
     const me = add(p.x, p.y, 1, 1);

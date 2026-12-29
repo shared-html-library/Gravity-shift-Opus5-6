@@ -40,8 +40,10 @@ export class CameraRig {
     const want = this.ahead * p.facing + fast * Math.sign(p.vx);
     this.look += (want - this.look) * (1 - Math.exp(-dt * (fast > 0.3 ? 5 : 2.2)));
     this.x += (p.x + this.look - this.x) * (1 - Math.exp(-dt * 11));
-    const top = this.wide && p.g === 1 ? this.floor + (0.17 + this.lift) * this.viewHeight : Infinity;
-    this.y += (Math.min(this.yFor(p.y, p.g), top) - this.y) * (1 - Math.exp(-dt * 3.6));
+    // 足場を厚みごとボタンの上に収める。ただし主人公が上の表示に近づくほどは下げない
+    const top = this.wide && p.g === 1 ? Math.max(this.floor + (0.10 + this.lift) * this.viewHeight, p.y - (0.27 - this.lift) * this.viewHeight) : Infinity;
+    const base = this.yFor(p.y, p.g);
+    this.y += (Math.min(base, top) - this.y) * (1 - Math.exp(-dt * (top < base && top < this.y ? 7 : 3.6)));
     this.h += (this.viewHeight - this.h) * (1 - Math.exp(-dt * 4));
     this.apply(dt, this.lift);
   }
