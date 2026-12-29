@@ -140,8 +140,9 @@ game.onEvent = (e, s) => {
     case 'jump': sound.jump(); break;
     case 'flip': case 'zoneflip': sound.flip(p.gravity); break;
     case 'land': sound.land(e.speed); break;
-    case 'dash': sound.dash(); break;
+    case 'dash': input.mark('加速'); sound.dash(); break;
     case 'die':
+      input.recheck('割れた');
       sound.die(); if (input.device === 'touch') navigator.vibrate?.(25);
       if (s.rule === 'flawless') {
         input.enabled = false; input.reset(); ui.hideControls();
@@ -150,7 +151,7 @@ game.onEvent = (e, s) => {
         clearTimer = window.setTimeout(() => ui.runEnd(runInfo(i, false, false)), 750);
       }
       break;
-    case 'respawn': sound.mend(); sound.reset(); if (s.rule === 'bare') ui.count(s.shards); break;
+    case 'respawn': input.mark('復活'); sound.mend(); sound.reset(); if (s.rule === 'bare') ui.count(s.shards); break;
     case 'checkpoint': sound.checkpoint(); break;
     case 'shard': sound.shard(s.shards.filter(Boolean).length - 1); ui.count(s.shards, e.index); break;
     case 'goal': {

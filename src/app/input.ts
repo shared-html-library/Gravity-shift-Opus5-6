@@ -78,7 +78,7 @@ export class InputHub {
     const keys = [...this.held.keys()].filter((k) => k in KEYS);
     if (!keys.length || late) return;
     if (!document.hasFocus()) { for (const k of keys) this.release(k); return; }
-    const drop = (code: string): void => { this.note('自動', code, '離したとみなす'); this.release(code); this.lost.add(code); this.rep = this.wait = null; };
+    const drop = (code: string): void => { this.note('自動', code, '離したとみなす'); this.doubt(code); this.rep = this.wait = null; };
     const r = this.rep, w = this.wait;
     // 続いていた繰り返しが途絶えた
     if (r && (r.n > 2 || this.gap) && this.held.has(r.code) && now - r.at > Math.max(300, r.gap * 4)) drop(r.code);
@@ -86,6 +86,20 @@ export class InputHub {
     else if (w && this.delay && this.held.has(w.code) && now - w.at > Math.max(this.delay * 1.6, this.delay + 250)) drop(w.code);
   }
 
+  /** いったん離し、移動だけは次の繰り返しで押し直す。跳ぶと反転を押し直すと、押していないのに動くことになる */
+  private doubt(code: string): void {
+    const a = KEYS[code];
+    this.release(code);
+    if (a === 'left' || a === 'right') this.lost.add(code);
+  }
+  /** 割れたとき、キーの押しっぱなしを白紙に戻す。割れた後に押したキーは、復活してすぐ効く */
+  recheck(why: string): void {
+    this.note('場面', why);
+    for (const k of [...this.held.keys()]) if (k in KEYS) this.doubt(k);
+  }
+
+  /** 調べるときの目印を、操作の記録に残す */
+  mark(what: string): void { this.note('場面', what); }
   private note(kind: string, code: string, more = ''): void {
     const t = (performance.now() / 1000).toFixed(3), last = this.log.at(-1);
     // 繰り返しは、最後の1つだけ残す

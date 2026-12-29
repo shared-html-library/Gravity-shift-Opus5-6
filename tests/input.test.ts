@@ -76,3 +76,23 @@ test('でたらめに2000回操作しても、実際の指と食い違わない'
 test('操作の記録: 遊ぶのに使わないキーは名前を残さない', () => {
   const h = hub(); fire('keydown', { code: 'KeyQ', key: 'q' }); fire('keydown', { code: 'ArrowRight' }); assert.ok(!h.report().includes('KeyQ')); assert.match(h.report(), /ArrowRight=right/);
 });
+test('復活のとき、離した知らせが抜けた移動は残らず、押し続けている移動は戻る', () => {
+  // 右を押し、跳んだ後に割れる。離した知らせは抜ける
+  const h = hub(); fire('keydown', { code: 'ArrowRight' }); wait(h, 200); fire('keydown', { code: 'Space' }); fire('keyup', { code: 'Space' }); wait(h, 300);
+  h.recheck('割れた'); wait(h, 550); assert.equal(h.take().right, false);
+  fire('keydown', { code: 'ArrowRight' }); assert.equal(h.take().right, true); fire('keyup', { code: 'ArrowRight' });
+  // OSが「押されたまま」と思っていて、押し直しが繰り返しとして届く場合も動く
+  fire('keydown', { code: 'ArrowRight' }); h.recheck('割れた'); fire('keydown', { code: 'ArrowRight', repeat: true }); assert.equal(h.take().right, true); fire('keyup', { code: 'ArrowRight' });
+  // 本当に押し続けている
+  let next = now + 500; const each = (): void => { if (now >= next) { fire('keydown', { code: 'ArrowRight', repeat: true }); next = now + 33; } };
+  fire('keydown', { code: 'ArrowRight' }); wait(h, 700, each); h.recheck('割れた'); wait(h, 500, each); assert.equal(h.take().right, true);
+  fire('keyup', { code: 'ArrowRight' }); wait(h, 50); assert.equal(h.take().right, false);
+});
+test('割れた後に押した移動は復活してすぐ効き、跳ぶと反転の押しっぱなしでは勝手に動かない', () => {
+  const h = hub(); fire('keydown', { code: 'ArrowRight' }); wait(h, 100); h.recheck('割れた'); fire('keyup', { code: 'ArrowRight' }); fire('keydown', { code: 'ArrowLeft' }); wait(h, 300); assert.equal(h.take().left, true); fire('keyup', { code: 'ArrowLeft' });
+  for (const code of ['Space', 'ArrowUp']) {
+    fire('keydown', { code }); h.take(); h.recheck('割れた'); wait(h, 450); fire('keydown', { code, repeat: true });
+    const i = h.take(); assert.equal(i.jump || i.flip, false, code); fire('keyup', { code });
+    fire('keydown', { code }); const j = h.take(); assert.equal(j.jump || j.flip, true, code); fire('keyup', { code });
+  }
+});
