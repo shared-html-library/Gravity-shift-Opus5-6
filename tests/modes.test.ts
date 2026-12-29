@@ -40,8 +40,20 @@ test('無傷: 割れたら戻らない', () => {
 test('ステージの元の定義は書き換えない', () => { new Session(STAGES[0], true, 'bare'); assert.ok(STAGES[0].checkpoints.length > 0); });
 test('記録: 難しい遊び方の達成は、易しいほうにも入る。逆は入らない', () => {
   const s = emptySave(); recordStage(s, 'normal', 0, 50, [true, false, false]); assert.equal(s.bare[0].clear, false); assert.ok(unlocked(s, 1));
-  assert.equal(recordStage(s, 'bare', 0, 40, [false, true, false]), false); assert.equal(s.bare[0].best, 40); assert.equal(s.stages[0].best, 40); assert.deepEqual(s.stages[0].shards, [true, true, false]); assert.deepEqual(s.bare[0].shards, [false, true, false]);
+  assert.equal(recordStage(s, 'bare', 0, 40, [false, true, false]), false); assert.equal(s.bare[0].best, 40); assert.equal(s.stages[0].best, 50); assert.deepEqual(s.stages[0].shards, [true, true, false]); assert.deepEqual(s.bare[0].shards, [false, true, false]);
   assert.equal(recordStage(s, 'bare', 0, 30, [false, false, false]), true);
+});
+test('記録: 時間は遊び方ごとに分ける', () => {
+  const s = emptySave(); recordStage(s, 'bare', 0, 40, [false, false, false]); assert.equal(s.stages[0].clear, true); assert.equal(s.stages[0].best, 0);
+  // 「ふつう」で初めて計った時間は、風鈴なしより遅くても残る
+  assert.equal(recordStage(s, 'normal', 0, 70, [false, false, false]), false); assert.equal(s.stages[0].best, 70); assert.equal(recordStage(s, 'normal', 0, 60, [false, false, false]), true); assert.equal(recordStage(s, 'normal', 0, 65, [false, false, false]), false); assert.equal(s.stages[0].best, 60); assert.equal(s.bare[0].best, 40);
+  assert.equal(recordStage(s, 'flawless', 0, 20, [true, true, true]), false); assert.equal(s.stages[0].best, 60); assert.equal(s.bare[0].best, 40); assert.ok(s.bare[0].shards.every(Boolean));
+});
+test('保存: 前の版で上書きされた「ふつう」の時間だけを、一度だけ消す', () => {
+  const r = (best: number) => ({ clear: true, best, shards: [true, true, true] }), old = { stages: [r(40), r(33), r(25)], bare: [r(40), r(35), { clear: false, best: 0, shards: [] }], last: 1 };
+  const s = readSave(JSON.stringify(old)); assert.deepEqual(s.stages.slice(0, 3).map((q) => q.best), [0, 33, 25]); assert.deepEqual(s.bare.slice(0, 2).map((q) => q.best), [40, 35]); assert.ok(s.stages[0].clear); assert.ok(s.stages[0].shards.every(Boolean));
+  // 分けた後に、たまたま同じ時間になっても消さない
+  recordStage(s, 'normal', 0, 40, [false, false, false]); assert.equal(readSave(JSON.stringify(s)).stages[0].best, 40);
 });
 test('記録: 無傷は、通しきったときだけ達成になる', () => {
   const s = emptySave(); recordRun(s, 3, false, 0, 0); recordRun(s, 1, false, 0, 0); assert.deepEqual(s.run, { clear: false, best: 0, shards: 0, reach: 3 });
