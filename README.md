@@ -2,6 +2,8 @@
 
 飛べない土笛の鳥「ツグ」が、笛を吹いて重力を返し、空へ落ちていくアクションゲームです。焼き物の世界を6つ巡ります。ブラウザだけで遊べます。
 
+**[ここで遊ぶ](https://shared-html-library.github.io/Gravity-shift-Opus5-6/)**
+
 2026年5月に作った[元のゲーム](https://github.com/AquaGl0w/Antigravity_Gravity-shift)のリメイクです。操作の手触りは同じまま、絵、動き、音、ステージを作り直しました。調査、設計、制作、評価は、AIエージェント(Claude Code)が行いました。
 
 ![元のゲームと今回の比較](docs/images/compare.webp)

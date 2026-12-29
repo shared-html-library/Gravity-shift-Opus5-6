@@ -4,7 +4,12 @@
 
 ## 現在地
 
-制作は終わり、push と公開の承認待ち。8回目の第三者評価で、採点した8項目がすべて3点(残りの項目は前の回の点か測定で確認)。6ステージ、音、UI、スマホ操作がそろい、評価と測定の結果は `docs/03-rubric.md` にある。実機のスマホと、耳での音の確認はしていない。
+2026-12-30に公開した。
+
+- 公開URL: https://shared-html-library.github.io/Gravity-shift-Opus5-6/
+- リポジトリ: https://github.com/shared-html-library/Gravity-shift-Opus5-6 (`main` への push で自動公開)
+
+8回目の第三者評価で、採点した8項目がすべて3点(残りの項目は前の回の点か測定で確認)。公開後のURLで、1280x720のキーと390x844の指は6ステージすべて、844x390の指は1、4、6面をクリアした。スマホ固有の動き9項目と、WebKitでの起動も確かめた。実機のスマホと、耳での音の確認はしていない。
 
 ## 承認の記録(2026-12-29、すべて承認された)
 
@@ -15,18 +20,15 @@
 | 起動と停止 | 開発用サーバー(127.0.0.1のみ)、Chrome(一時プロファイル)、Blender、WebKit。自分が起動したものだけ止める |
 | 作り直しと削除 | この制作で自分が作ったファイルと一時プロファイルだけ |
 | 後からの追加 | 無料かつ MIT / Apache-2.0 / BSD / ISC / OFL / CC0、npmか開発元の公式配布元、作業フォルダ内のみ、1件200MB以下なら確認不要 |
-| push、公開 | **未承認**。終盤に依頼する |
+| push、公開 | 2026-12-30に承認。`shared-html-library/Gravity-shift-Opus5-6` の `main` |
 
 公開先は組織アカウント https://github.com/shared-html-library 。リポジトリ名の第一候補は `Gravity-shift-Opus5-6`(公開URLは `https://shared-html-library.github.io/Gravity-shift-Opus5-6/` の見込み)。作成とPages設定は利用者が行う。
 
 ## 次の作業
 
-1. 利用者から push と公開の承認、リポジトリのURLをもらう。
-2. `git remote add origin <URL>` → `git push -u origin main`。Actions がテスト、ビルド、公開まで行う(`.github/workflows/pages.yml`)。ワークフローのファイルを含むので、認証に workflow の権限が要る。
-3. 公開後のURLで `node scripts/route.ts 1 1280x720 --url=<公開URL>`、`scripts/touch.ts <公開URL>` を通し、画面を撮って確かめる。
-4. 利用者が実機のスマホで見つけた点を直す。
-
-利用者が行う設定: `shared-html-library` に `Gravity-shift-Opus5-6` を Public、README・.gitignore・ライセンスなしで作成 → Settings → Pages → Source を「GitHub Actions」。
+1. 利用者が実機のスマホで見つけた点を直す。確かめてほしい点は、動きの滑らかさ、発熱、ボタンの押しやすさ、ノッチまわり、iPhoneで音が鳴るか、6面序盤の難しさ。
+2. 直すなら `docs/03-rubric.md` の「残る差」から。
+3. 公開後のURLでの確認: `node scripts/route.ts 1 1280x720 --shards --url=<公開URL>`、`node scripts/touch.ts <公開URL>`。
 
 ## 覚えておくこと
 
