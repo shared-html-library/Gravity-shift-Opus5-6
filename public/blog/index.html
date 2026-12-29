@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<title>半年前に完成を諦めたゲームを、AIに丸ごとリメイクさせた。3通のメッセージで公開まで進み、「はじめる」ボタンは動かなかった</title>
+<meta property="og:title" content="半年前に完成を諦めたゲームを、AIに丸ごとリメイクさせた">
+<meta property="og:description" content="3通のメッセージで公開まで進み、「はじめる」ボタンは動かなかった">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://shared-html-library.github.io/Gravity-shift-Opus5-6/blog/">
+<meta property="og:image" content="https://shared-html-library.github.io/Gravity-shift-Opus5-6/blog/images/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --ink: #16181a; --sub: #5f656b; --line: #d9dcde; --ai: #1f3f8f; --text: 680px; --wide: 1080px; --side: max(20px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.95 "Hiragino Sans", "BIZ UDPGothic", "Noto Sans JP", Meiryo, sans-serif; overflow-wrap: anywhere; line-break: strict; }
+  img { display: block; width: 100%; height: auto; }
+  h1, h2, h3 { font-weight: 700; word-break: auto-phrase; } h1 { text-wrap: balance; }
+  .key { background: #7fbfbb; } .key img { height: clamp(320px, 64vh, 760px); object-fit: cover; object-position: 50% 100%; }
+  header, main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--text)) minmax(0, 1fr); padding: 0 var(--side); } header > *, main > * { grid-column: 2; }
+  h1 { margin: 44px 0 0; font-size: clamp(31px, 5.2vw, 54px); line-height: 1.3; letter-spacing: -.01em; }
+  header p { margin: 18px 0 0; font-size: clamp(17px, 2.2vw, 21px); line-height: 1.7; word-break: auto-phrase; } header small { margin: 20px 0 0; font-size: 14px; color: var(--sub); }
+  .index { margin: 52px 0 0; border-top: 3px solid var(--ink); } .index summary { padding: 14px 0; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .index ol { margin: 0; padding: 0 0 8px; list-style: none; } .index li { margin: 0; border-top: 1px solid var(--line); } .index a { display: block; padding: 11px 0; color: inherit; font-size: 15px; line-height: 1.5; text-decoration: none; } .index a:hover { color: var(--ai); }
+  h2 { margin: 112px 0 28px; font-size: clamp(27px, 4.2vw, 34px); line-height: 1.4; scroll-margin-top: 28px; } h3 { margin: 60px 0 14px; font-size: clamp(20px, 2.6vw, 23px); line-height: 1.55; }
+  p, ul, ol { margin: 0 0 1.5em; } ul, ol { padding-left: 1.35em; } li { margin-bottom: .6em; } main > ol > li::marker { font-weight: 700; }
+  a { color: var(--ai); text-underline-offset: 4px; text-decoration-thickness: 1px; } a:focus-visible, summary:focus-visible, .film:focus-visible { outline: 3px solid var(--ai); outline-offset: 3px; }
+  code { font: inherit; }
+  figure { margin: 0; } figcaption { margin-top: 9px; font-size: 14px; line-height: 1.6; color: var(--sub); } figcaption summary { cursor: pointer; }
+  .shots { grid-column: 1 / -1; justify-self: center; width: 100%; max-width: var(--wide); margin: 34px 0 52px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px 16px; }
+  .one, .stack { max-width: 860px; } .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lead > :first-child { grid-column: 1 / -1; }
+  blockquote { margin: 30px 0 38px; } blockquote p { margin: 0; color: var(--ai); font-weight: 700; font-size: clamp(19px, 2.8vw, 24px); line-height: 1.65; } blockquote:not(.note) p::before { content: "「"; margin-left: -.5em; } blockquote:not(.note) p::after { content: "」"; }
+  /* 続けて送ったものは、最後にだけ説明を付ける */
+  blockquote:has(+ blockquote) { margin-bottom: 16px; } blockquote:has(+ blockquote) cite { display: none; } blockquote + blockquote { margin-top: 0; }
+  h1 span { display: inline-block; }
+  cite { display: block; margin-top: 8px; font-size: 14px; font-style: normal; color: var(--sub); }
+  .play { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; } .play a { padding: 13px 34px; background: var(--ai); color: #fff; font-weight: 700; font-size: 18px; line-height: 1.5; text-decoration: none; } .play a:hover { background: #162d69; } .play span { font-size: 14px; color: var(--sub); }
+  table { width: 100%; margin: 12px 0 40px; border-collapse: collapse; border-bottom: 1px solid var(--line); font-size: 15.5px; line-height: 1.75; }
+  th, td { padding: 13px 16px 13px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; } tr > :last-child { padding-right: 0; } tbody th { width: 27%; font-weight: 700; } .c2 tbody th { width: 34%; } thead th { border: 0; padding-bottom: 8px; font-size: 14px; font-weight: 400; color: var(--sub); }
+  footer { margin-top: 120px; background: #1b2559; color: #fff; } footer img { height: clamp(280px, 50vh, 560px); object-fit: cover; object-position: 45% 50%; } footer .play { justify-content: center; margin: 0; padding: 34px var(--side) calc(56px + env(safe-area-inset-bottom)); } footer .play a { background: #fff; color: var(--ai); } footer .play a:hover { background: #dfe6f7; } footer .play span { color: #cdd4ea; }
+  @media (max-width: 700px) {
+    body { font-size: 16px; line-height: 1.9; } .key img { height: 50vh; object-position: 79% 100%; } h1 { margin-top: 30px; } h2 { margin: 88px 0 22px; text-wrap: balance; } h3 { margin-top: 48px; } .index { margin-top: 38px; }
+    .shots { width: calc(100% + 2 * var(--side)); } .shots figcaption { padding: 0 var(--side); } .pair { grid-template-columns: minmax(0, 1fr); }
+    .film { overflow-x: auto; } .film img { width: 860px; max-width: none; }
+    .c3 thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } .c3 tr { display: block; padding: 13px 0; border-top: 1px solid var(--line); } .c3 th, .c3 td { display: block; width: auto; padding: 0; border: 0; } .c3 td { margin-top: 5px; } .c3 td::before { content: attr(data-label); display: block; font-size: 13px; line-height: 1.5; color: var(--sub); }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="key"><img src="images/key.jpg" width="2400" height="1350" alt="焼き物の世界に立つ、土笛の鳥「ツグ」"></div>
+<header>
+  <h1><span>半年前に</span><span>完成を諦めた</span><span>ゲームを、</span><span>AIに丸ごと</span><span>リメイクさせた</span></h1>
+  <p>3通のメッセージで公開まで進み、「はじめる」ボタンは動かなかった</p>
+  <small>洸　2026年12月30日</small>
+  <details class="index"><summary>目次</summary><ol><li><a href="#s1">はじめに</a></li><li><a href="#s2">この記事について</a></li><li><a href="#s3">5月と今</a></li><li><a href="#s4">依頼文も、AIに直してもらった</a></li><li><a href="#s5">公開までの2時間で、AIがしたこと</a></li><li><a href="#s6">公開したら、「はじめる」ボタンが動かなかった</a></li><li><a href="#s7">追加の要望は、数行で伝えた</a></li><li><a href="#s8">AIとは、違和感を感じるポイントが違う</a></li><li><a href="#s9">仕上げに、点検も頼んだ</a></li><li><a href="#s10">前回と今回で分かったこと</a></li><li><a href="#s11">おわりに</a></li></ol></details>
+</header>
+<main>
+<h2 id="s1">はじめに</h2>
+<p>どうも、洸です。</p>
+<p><a href="https://shared-html-library.github.io/bullet-curtain/blog/">前回の記事</a>では、Claude Opus 5.6に3Dゲーム「バレットカーテン」を作ってもらいました。今回はその続きです。Opus 5.6やClaude Codeの紹介は、前回の記事を見てください。</p>
+<p>前回の最後に、2026年の5月ごろにも、AIでデモのゲームを作っていたと書きました。当時はいくつか作っていて、そのうちの1本が、重力を反転させて進むアクションゲーム「Gravity Shift」です。</p>
+<p>使ったのは、GoogleのAI開発ツール「Antigravity」です。どれだけお願いしても、グラフィックの改良には限界がありました。主人公は、光る箱のままです。<strong>結局、完成を諦めました。</strong></p>
+<p>ゲームの企画も、AIは苦手でした。こちらからいろいろと提案しながら、試行錯誤を繰り返して進めたのを覚えています。</p>
+<p><strong>その諦めたゲームを、今のAIに作り直してもらったらどうなるのか。</strong> それを試したのが今回の記事です。</p>
+<p>いくつか作った中でこのゲームを選んだ理由は、2つあります。</p>
+<ul><li>5月に作ったゲームの中で、<strong>いちばん手触りが良く、面白いと感じた</strong>から</li><li>同じリメイクを<strong>GPT‑6.3 Astra(OpenAI社の最新モデル)にも頼み、比較する予定</strong>だから。当時のAntigravityでは、利用枠を使い切るたびにモデルを切り替えていて、Claude、GPT、Geminiが混ざっています(記憶では、コスパの良いGeminiが多め)。どれか1社のAIだけで作ったものではないので、公平に比べやすいと考えました</li></ul>
+<h2 id="s2">この記事について</h2>
+<p>確かめたかったのは、次の2つです。</p>
+<ol><li>当時は作れなかった<strong>グラフィック、キャラクター、動き</strong>が、今は作れるのか</li><li>調査、設計、制作、評価、改善を、<strong>どこまでAIだけで進められるのか</strong></li></ol>
+<p>前回は、遊んで感想を伝えながら、二人三脚で作りました。今回は逆に、<strong>最初に条件をまとめて渡し、できるだけ口を出さない</strong>やり方にしています。</p>
+<p>Opus 5.6の判断だけで、どんなものができるのかを見たかったからです。私が口を挟んだのは、不具合と、遊びやすさ、長く遊んでもらうための工夫だけ。<strong>デザインや演出は、気になるところがあっても、あえて何も言いませんでした。</strong></p>
+<p>できあがったのがこちらです。スマホでもPCでも、URLを開けば遊べます。</p>
+<p class="play"><a href="https://shared-html-library.github.io/Gravity-shift-Opus5-6/">ゲームを遊ぶ</a><span>音あり推奨。スマホは横持ちがおすすめ</span></p>
+<div class="shots pair lead"><figure><img src="images/title.jpg" width="1280" height="720" alt="タイトル。主人公は、土笛の鳥「ツグ」" loading="lazy"><figcaption>タイトル。主人公は、土笛の鳥「ツグ」</figcaption></figure><figure><img src="images/world-2.jpg" width="960" height="540" alt="2つ目の世界。緑の釉薬が特徴の「織部焼」がモチーフ" loading="lazy"><figcaption>2つ目の世界。緑の釉薬が特徴の「織部焼」がモチーフ</figcaption></figure><figure><img src="images/world-3.jpg" width="960" height="540" alt="3つ目の世界。黒い器に星のような模様が浮かぶ「曜変天目」がモチーフ" loading="lazy"><figcaption>3つ目の世界。黒い器に星のような模様が浮かぶ「曜変天目」がモチーフ</figcaption></figure></div>
+<p>先に結論を書きます。</p>
+<ul><li><strong>見た目は、半年前とは別物になった。</strong> しかも、依頼文を渡してから公開まで、私が送ったメッセージは3通だけ</li><li><strong>それでも、公開した直後のゲームは、私の環境では始められなかった。</strong> 「はじめる」ボタンが動かなかったから</li></ul>
+<p>前回と同じく、<strong>この記事のベースもOpus 5.6が書いています。</strong> 作業の記録から下書きを作ってもらい、私が直しました。</p>
+<h2 id="s3">5月と今</h2>
+<p>元のゲームも、当時のまま遊べるようにしました。ぜひ遊び比べてみてください。</p>
+<ul><li><strong>5月(元のゲーム)</strong>: <a href="https://shared-html-library.github.io/Gravity-shift-Original/">https://shared-html-library.github.io/Gravity-shift-Original/</a></li><li><strong>今回(リメイク)</strong>: <a href="https://shared-html-library.github.io/Gravity-shift-Opus5-6/">https://shared-html-library.github.io/Gravity-shift-Opus5-6/</a></li></ul>
+<p>同じ場面を並べます。それぞれ、先が5月、後が今回です。</p>
+<div class="shots pair"><figure><img src="images/old-title.jpg" width="1280" height="720" alt="5月: タイトル" loading="lazy"><figcaption>5月: タイトル</figcaption></figure><figure><img src="images/title.jpg" width="1280" height="720" alt="今回: タイトル" loading="lazy"><figcaption>今回: タイトル</figcaption></figure><figure><img src="images/old-run.jpg" width="1280" height="720" alt="5月: 走る" loading="lazy"><figcaption>5月: 走る</figcaption></figure><figure><img src="images/new-run.jpg" width="1280" height="720" alt="今回: 走る" loading="lazy"><figcaption>今回: 走る</figcaption></figure><figure><img src="images/old-flip.jpg" width="1280" height="720" alt="5月: 重力を反転する" loading="lazy"><figcaption>5月: 重力を反転する</figcaption></figure><figure><img src="images/new-flip.jpg" width="1280" height="720" alt="今回: 重力を反転する" loading="lazy"><figcaption>今回: 重力を反転する</figcaption></figure></div>
+<p>初めて今回の画面を見たとき、思ったことは2つです。</p>
+<ul><li>「Gravity Shift」というタイトルなのに、陶器(和風)なのはミスマッチなのでは……</li><li>見た目は、なかなか良いクオリティ</li></ul>
+<p>なぜミスマッチだと感じたのかは、あとで詳しく書きます。</p>
+<p>前回の記事のゲームとも比べてみます。</p>
+<table class="c3"><thead><tr><th scope="col">項目</th><th scope="col">前回(バレットカーテン)</th><th scope="col">今回(Gravity Shift)</th></tr></thead><tbody><tr><th scope="row">作り方</th><td data-label="前回(バレットカーテン)">企画から作る。感想を伝えながら進める</td><td data-label="今回(Gravity Shift)">元のゲームがある。条件を最初にまとめて渡す</td></tr><tr><th scope="row">AIの作業時間</th><td data-label="前回(バレットカーテン)">約6時間半</td><td data-label="今回(Gravity Shift)"><strong>約3時間20分</strong>(公開まで約2時間)</td></tr><tr><th scope="row">私が送ったメッセージ</th><td data-label="前回(バレットカーテン)">65通</td><td data-label="今回(Gravity Shift)"><strong>18通</strong>(公開まで5通。うち2通は依頼文づくり)</td></tr><tr><th scope="row">消費トークン</th><td data-label="前回(バレットカーテン)">約1億6,900万</td><td data-label="今回(Gravity Shift)"><strong>約7,800万</strong></td></tr><tr><th scope="row">従量課金だった場合の金額</th><td data-label="前回(バレットカーテン)">約107ドル(約1万7,000円)</td><td data-label="今回(Gravity Shift)"><strong>約57ドル(約9,200円)</strong></td></tr><tr><th scope="row">規模</th><td data-label="前回(バレットカーテン)">約4,400行</td><td data-label="今回(Gravity Shift)">約4,200行</td></tr><tr><th scope="row">コミット / デプロイ</th><td data-label="前回(バレットカーテン)">64回 / 25回</td><td data-label="今回(Gravity Shift)">36回 / 12回</td></tr></tbody></table>
+<p>どちらも、定額プランの範囲内で作っています。金額は前回と同じ条件(公式料金、1ドル162円)で計算した目安です。今回の数字は、依頼文づくりから公開後の改善と点検までで、この記事の執筆は含みません。</p>
+<p>今回は企画がなく、遊びの仕組みも元のゲームから引き継いでいます。<strong>「Opus 5.6が前回の2倍速くなった」という話ではありません。</strong></p>
+<h2 id="s4">依頼文も、AIに直してもらった</h2>
+<p>最初に、自分で約2,000文字の依頼文を書きました。それをAIに渡し、次のように頼みました。</p>
+<blockquote><p>以下のプロンプト読んで、ユーザーがやりたい事を把握し、Opus 5.6向けの最適な指示に改良してください。</p><cite>AIに送ったメッセージ</cite></blockquote>
+<p>返ってきたのは、約3,600文字の依頼文です。一字も変えずに、そのまま使いました。</p>
+<p><strong>指示文すら、AI自身に考えさせる。</strong> これも、今回の実験の一部です。GPT‑6.3 Astraにも、私が書いた同じ依頼文を渡し、Astra自身に直させるつもりです。私の書いた元の文は同じなので、そこから指示をどう組み立てるかも含めて比べられます。</p>
+<p>特に効いたと思うのは、次の4つです。「避ける見た目」の一覧は、私の元の文にはなく、AIが足したものです。</p>
+<table class="c2"><thead><tr><th scope="col">依頼文にあったこと</th><th scope="col">内容</th></tr></thead><tbody><tr><th scope="row"><strong>変えないもの</strong></th><td data-label="内容">操作の手触り。同じ操作をしたとき、元のゲームと同じ動きになることを自動テストで確かめる</td></tr><tr><th scope="row"><strong>避ける見た目</strong></th><td data-label="内容">箱に発光を付けただけの造形、黒背景にネオン、グラデーション文字など、「AIっぽい」表現の一覧</td></tr><tr><th scope="row"><strong>合格の基準</strong></th><td data-label="内容">商用ゲームを調べて、評価項目を自分で作る。全項目が合格するまで直す</td></tr><tr><th scope="row"><strong>確認のタイミング</strong></th><td data-label="内容">序盤と終盤の2回だけ。その間は止まらず、自分で決めて理由を記録する</td></tr></tbody></table>
+<p>前回の学びは「何を面白いとするかは、人が決める」でした。今回は元のゲームがあるので、そこは最初から決まっています。半年前に、手触りが良くて面白いと感じられるところまで作ってあったからです。<strong>人が決めることを先に全部書き出したら、残りをどこまで任せられるか</strong>、という実験です。</p>
+<h2 id="s5">公開までの2時間で、AIがしたこと</h2>
+<p>私が送ったのは、次の3通です。</p>
+<blockquote class="note"><p>(約3,600文字の依頼文)</p><cite>AIに送ったメッセージ</cite></blockquote>
+<blockquote><p>すべて承認します。が、新しいリポジトリは以下に作成します。</p><cite>AIに送ったメッセージ</cite></blockquote>
+<blockquote><p>公開してよい</p><cite>AIに送ったメッセージ</cite></blockquote>
+<p>2通目から3通目までの約1時間50分、私は何も送っていません。その間にAIが進めたことを紹介します。</p>
+<h3>1. 題材を決めた: 焼き物の世界</h3>
+<p>ネオンの街をやめ、AIが選んだのは<strong>焼き物</strong>でした。主人公は、飛べない土笛の鳥「ツグ」。笛を吹くと重力が反転し、空へ落ちていきます。ミスをすると割れて、金で継がれて戻ってきます。</p>
+<p>選んだ理由が面白いです。</p>
+<ul><li>器は曲面でできているので、コードで作っても本物らしい形になる</li><li>釉薬の艶は、発光に頼らずに質感を出せる</li><li>器を叩く音や土笛の音は、計算で作りやすい</li><li>「割れる」「継ぐ」が、ミスと再開の意味づけになる</li></ul>
+<p>4つのうち3つは、作り方の話です。<strong>「自分が得意な作り方で、良く見える題材」から逆算しています。</strong> 前回は「主人公が、2回作り直してもおもちゃだった」と書きましたが、それを避けるような選び方です。</p>
+<p>ただ、最初に書いたとおり、私はタイトルとのミスマッチを感じました。「飛べない鳥が、空へ落ちる」という設定は重力の反転とつながっていますが、<strong>「Gravity Shift」という名前に焼き物が合うかどうかを検討した記録は、見つかりませんでした。</strong> AIが自分で作った評価項目にも、その観点はありませんでした。</p>
+<p>とはいえ、私の側にも原因があります。AIが直した依頼文には「世界観は引き継がなくてよい」とありましたが、タイトルとの相性には触れていません。私も、そのまま渡しました。焼き物にするという方針も、画面を見る前に、文章の説明だけで承認しています。<strong>書いていない観点は、作るAIも採点するAIも、拾ってくれませんでした。</strong></p>
+<div class="shots one"><figure><img src="images/hero.jpg" width="1280" height="427" alt="主人公のツグ。形はBlender(無料の3Dソフト)で、AIがプログラムを書いて作った" loading="lazy"><figcaption>主人公のツグ。形はBlender(無料の3Dソフト)で、AIがプログラムを書いて作った</figcaption></figure></div>
+<h3>2. 元のゲームと、同じ動きになることを確かめた</h3>
+<p>見た目より先に作ったのは、テストでした。元のゲームと新しいゲームに同じ操作を与え、位置や速度が1コマも違わないことを調べます。操作はでたらめに作り、ステージも、元の3つに加えて、でたらめに並べた1,500通りで試しています。</p>
+<p><strong>「手触りを変えないで」という感覚的な条件を、合否の出るテストに置き換えたわけです。</strong></p>
+<h3>3. 事情を知らない別のAIに、8回採点させた</h3>
+<p>今回いちばん感心したのは、ここです。</p>
+<p>作った本人が採点すると、甘くなります。そこでAIは、<strong>制作の経緯を知らない別のAIを呼び出し、画面と採点表だけを渡して採点させました。</strong> 2回目からは、「厳しく採点してください。褒める必要はありません」という頼み方にしています。</p>
+<p>採点は0〜4点で、3点が合格です。合格の目安は「販売中の小規模作品と並べて違和感がない」。1回目は、採点した12項目のうち8項目が不合格でした。</p>
+<p>返ってきた指摘は、なかなか辛口です。</p>
+<ul><li>磁器というより、ソフビ人形に近い</li><li>下くちばしが、顔から離れた細い板に見える</li><li>ゴールの場面で、主人公の右足が台座に埋まっている</li></ul>
+<p>指摘を直しては、また別のAIに採点させる。これを8回繰り返し、最後は採点した8項目がすべて3点になりました。残りの項目は、それより前の回の採点か、測定で合格しています。</p>
+<div class="shots pair"><figure><img src="images/shelf-first.jpg" width="900" height="506" alt="1回目の採点のころのステージ選択。平たい絵だった" loading="lazy"><figcaption>1回目の採点のころのステージ選択。平たい絵だった</figcaption></figure><figure><img src="images/shelf-now.jpg" width="1280" height="720" alt="今のステージ選択。器を立体で作り直した" loading="lazy"><figcaption>今のステージ選択。器を立体で作り直した</figcaption></figure></div>
+<p>キャラクターの見分けやすさは、黒く塗りつぶした影だけを見せて、「何をしているところか」を当てさせるテストで確かめています。2回目の採点で、8問とも正解でした。みなさんは分かりますか。</p>
+<div class="shots stack"><figure><div class="film" tabindex="0" role="group" aria-label="黒塗りにした8つの場面"><img src="images/silhouette.jpg" width="900" height="130" alt="黒塗りにした8つの場面" loading="lazy"></div><figcaption><details><summary>答えを見る</summary>1 落下、2 喜び、3 走る、4 天井を走る、5 待機、6 着地、7 反転の途中、8 ジャンプ</details></figcaption></figure></div>
+<p>ちなみに、4点を取れたのは「ミスからの再開の速さ」(0.45秒)だけでした。</p>
+<h3>4. 曲と効果音も、細かな指示なしで作った</h3>
+<p>音も、すべてAIがプログラムで作っています。録音した素材や、音楽の生成AIは使っていません。器を叩く音と、笛の音が中心で、曲は3つの世界に1曲ずつあります。</p>
+<p><strong>曲も効果音も、指示なしでこのクオリティが出せるのは、さすがだと思いました。</strong> しかも、しれっと粋な工夫が入っています。</p>
+<ul><li>ポーズメニューを開くと、曲がこもった音色に変わる</li><li>重力を反転している間は、曲が少しこもり、伴奏が1オクターブ高くなる</li><li>主旋律が鳴るのは、2回に1回だけ。続けて聴いても疲れないようにするため</li></ul>
+<p>「バレットカーテン」のときもそうでしたが、<strong>頼んでいないところに、こういう気の利いた工夫が入っていることに感動しました。</strong> AIは音を耳で聴けず、音割れや鳴り始めの速さを数値で確かめただけなのに、です。</p>
+<h2 id="s6">公開したら、「はじめる」ボタンが動かなかった</h2>
+<p>全項目が合格し、AIは公開後のURLでも、6ステージすべてをクリアできることを確かめていました。そのゲームを、私が開いてみた結果がこちらです。</p>
+<blockquote><p>はじめるボタンを押してもゲームが始まりません。</p><cite>AIに送ったメッセージ</cite></blockquote>
+<p><strong>1面どころか、タイトルから先に進めません。</strong></p>
+<p>原因は音でした。音を鳴らす準備の一部が、「1秒を44,100個に区切る」設定の機器でしか動かない作りになっていたのです。AIを動かしているPCは、たまたまその設定でした。48,000個に区切る機器ではエラーになり、画面の切り替えまで進みません。48,000は、ごく一般的な設定です。(私の機器の設定までは調べておらず、症状が一致したことからの判断です)</p>
+<p>しかもAIは、テストのときに「はじめる」ボタンをクリックせず、Enterキーなどで始めていました。<strong>誰もが最初に押すボタンだけ、確かめていなかったのです。</strong></p>
+<p>修正版は、報告から約4分で公開されました。設定の違う環境でボタンを押すテストも加わり、今は公開のたびに自動で動いています。</p>
+<h3>人が触るたびに、何かが見つかる</h3>
+<p>その後も、遊ぶたびに見つかりました。</p>
+<table class="c2"><thead><tr><th scope="col">私が伝えたこと</th><th scope="col">分かったこと</th></tr></thead><tbody><tr><th scope="row">足場に、横に線が入っている</th><td data-label="分かったこと">画面を描く部品(GPU)の種類によって、計算がわずかにずれていた。AIを動かしているPCでは出ない</td></tr><tr><th scope="row">移動の入力が、入り続ける時がある</th><td data-label="分かったこと">キーを離したことが伝わらないと、動き続けることがあった(後述)</td></tr><tr><th scope="row">動く足場の上で反転すると、ワープする</th><td data-label="分かったこと">半年前の元のゲームから引き継いだ不具合だった</td></tr></tbody></table>
+<div class="shots stack"><figure><img src="images/stripe-before.jpg" width="1290" height="330" alt="横線: 直す前" loading="lazy"><figcaption>横線: 直す前</figcaption></figure><figure><img src="images/stripe-after.jpg" width="1290" height="330" alt="横線: 直した後" loading="lazy"><figcaption>横線: 直した後</figcaption></figure></div>
+<p>見つけられたのは、遊ぶ環境がAIと別だったからでもあります。私は、Claude CodeをAI専用のサブPCで動かし、メインPCからリモートデスクトップで接続して指示を送っています。テストプレイは、メインPCのブラウザとスマホの実機でしました。</p>
+<p>「はじめる」が押せない件と、足場の横線には、共通点があります。<strong>どちらもサブPCでは起きないので、AIがそこでいくら確かめても見つからなかった</strong>のです。</p>
+<p>なお、スマホの実機で遊んだ感想としては、グラフィックには満足していますし、操作感も良いです。</p>
+<p>前回は「テストは、調べようと思ったことしか調べない」と書きました。今回はそこに、もう1つ加わりました。<strong>テストは、テストした環境のことしか分かりません。</strong></p>
+<h3>AIのお手本が、不具合を近道に使っていた</h3>
+<p>ワープの件には、おまけがあります。</p>
+<p>このゲームには、「全ステージをクリアできる」と証明するための、お手本の操作があります。AIがプログラムで探し出したものです。ところがワープを直すと、<strong>6ステージのうち3つで、お手本が途中でミスするようになりました。</strong> お手本は、不具合のワープで足場を飛び越え、近道をしていたのです。</p>
+<div class="shots stack"><figure><div class="film" tabindex="0" role="group" aria-label="直す前: 反転した次の瞬間、足場の下へ飛んでいる"><img src="images/warp-before.jpg" width="1600" height="292" alt="直す前: 反転した次の瞬間、足場の下へ飛んでいる" loading="lazy"></div><figcaption>直す前: 反転した次の瞬間、足場の下へ飛んでいる</figcaption></figure><figure><div class="film" tabindex="0" role="group" aria-label="直した後: 乗っていた面から、そのまま離れる"><img src="images/warp-after.jpg" width="1600" height="292" alt="直した後: 乗っていた面から、そのまま離れる" loading="lazy"></div><figcaption>直した後: 乗っていた面から、そのまま離れる</figcaption></figure></div>
+<p>「元のゲームと同じ動き」というテストに合格していたので、不具合まで正確に引き継いでいました。<strong>AIは、与えられた目標を忠実に達成します。ずるい道があれば、それも使います。</strong> 「クリアできる」という結果だけでなく、どうやってクリアしたのかも見る必要がありました。(直した後は、動く足場に押されたときだけ、元のゲームと動きが変わります)</p>
+<h3>原因が、最後まで分からなかった不具合</h3>
+<p>移動が入り続ける件は、3回直しています。</p>
+<p>1回目の修正では、でたらめなキー操作を720回試しても、キーを離したことが伝わるかぎり再現できず、「考えられる原因には対策したが、起きた条件は特定できていない」という報告でした。その後、また起きました。私は遊びながら、起きた流れをその都度伝えました。</p>
+<blockquote><p>ダッシュパッドで加速→棘にあたって死亡→復活したら右移動を続けている</p><cite>AIに送ったメッセージ</cite></blockquote>
+<blockquote><p>今回は加速に関係のない場面で、復活直後に発生しています。</p><cite>AIに送ったメッセージ</cite></blockquote>
+<p>2つを並べると、加速は関係がなく、<strong>共通点は「復活直後」</strong>だと分かります。これを手がかりに、AIは同じように動き続ける条件を再現できました。</p>
+<p>ただし、<strong>なぜキーを離したことが伝わらないのか、大もとの原因は今も分かっていません。</strong> AIの報告にも、そのまま書かれています。代わりに、割れた時点でキーの状態を白紙に戻す対策と、また起きたときに <code>F8</code> を押すと直前の操作の記録をコピーできる機能が入りました。</p>
+<p>分からないことを「直りました」と言われるより、ずっと助かります。前回も書いた「事実と推測を分けて書く」というルールは、今回も効いていました。</p>
+<p>その後、この不具合は起きていません。ただ、たまたま起きていないだけで、遊んだ回数が足りない可能性もあります。</p>
+<h2 id="s7">追加の要望は、数行で伝えた</h2>
+<p>不具合の報告と並行して、遊びごたえを増やす要望も出しました。</p>
+<blockquote><p>・ステージ内のセーブポイントを消した高難易度モードの追加<br>・全ステージノーミスじゃないとクリアできない超高難易度モードの追加</p><cite>AIに送ったメッセージ</cite></blockquote>
+<p>これで、セーブポイントのない「風鈴なし」、一度割れたら1面からの「無傷」、そして実績が加わりました。</p>
+<div class="shots one"><figure><img src="images/medals.jpg" width="1280" height="720" alt="実績は、絵柄の付いた小さな「豆皿」" loading="lazy"><figcaption>実績は、絵柄の付いた小さな「豆皿」</figcaption></figure></div>
+<p>さらに、難しいモードへの導線について「有効な工夫があれば入れてください」と頼むと、AIから次のような案が出てきて、そのまま入りました。</p>
+<ul><li>ノーミスでクリアした面でだけ、「風鈴なしでもう一度」と誘う</li><li>「無傷」で失敗したとき、「この面だけ練習」のボタンを出す</li></ul>
+<p><strong>「できそうだと思った瞬間に誘う」という、人の気持ちの動きを踏まえた提案です。</strong> ゲームの企画は苦手でも、目的を渡せば、こうした細かな工夫は出てきます。</p>
+<p>私も挑戦してみました。アクションゲームは苦手ではないので、「風鈴なし」はすぐにクリア。ところが「無傷」は、終盤まで進んだところで集中力が切れて、失敗しました。</p>
+<p><strong>社内の誰かが仇を討ってくれることを夢見て、諦めました。</strong> われこそはという方、お待ちしています。</p>
+<h3>「これは仕様ですか？」</h3>
+<p>任せる範囲を広げると、別の問題も出てきます。</p>
+<p>「ふつう」と「風鈴なし」のクリアタイムが、なぜか同じ表示になっていました。不具合かと思って聞くと、答えは「はい、私が入れた仕様です」。難しいモードの記録を、易しいほうにも反映していたそうです。</p>
+<p>考え方は分かりますが、私は聞いていません。<strong>AIは、書かれていないことを自分で決めて進めます。</strong> 止まらずに進められるのはそのおかげですが、決めたことがすべて伝わってくるわけではありません。気になったら「これは仕様？」と聞いてみるのが早いです。</p>
+<h2 id="s8">AIとは、違和感を感じるポイントが違う</h2>
+<p>不具合とは別に、遊んでいて引っかかったことが2つあります。</p>
+<h3>カメラの反転が、なくなっていた</h3>
+<p>元のゲームでは、重力を反転させると、カメラもぐるりと180度回りました。世界がひっくり返る、このゲームらしい演出です(<a href="https://shared-html-library.github.io/Gravity-shift-Original/">元のゲーム</a>で体験できます)。今回は、それがなくなっていました。</p>
+<p>AIに悪気はありません。記録には、やめた理由が残っています。<strong>カメラを回すと画面の左右が逆になり、右を押すと左へ進んで見えるから</strong>です。最初に承認を求められたときの説明にも、理由と一緒に「反転時にカメラを180度回す演出はやめます」と書いてありました。</p>
+<p>操作の分かりやすさで言えば、AIの判断にも筋が通っています。採点役のAIも、「反転の気持ちよさ」を合格にしていました。<strong>でも私は、あの演出が残っていてほしかった。</strong></p>
+<h3>なぜ焼き物なのかが、分からなかった</h3>
+<p>もう1つは、最初に感じたタイトルとのミスマッチです。よく考えてみると、引っかかっていたのは、和風かどうかよりも<strong>「なぜ焼き物なのか」という必然性が見えないこと</strong>でした。</p>
+<p>飛べない鳥が空へ行きたい。これは、鳥だからと納得できます。分からないのは、その先です。</p>
+<ul><li>なぜ、笛を吹くと重力が返るのか</li><li>磁器のツグにとって、空へ落ちるのは危険なはず。なぜ、自分から重力を反転させるのか</li><li>ツグは、何を目指してステージを進んでいるのか</li><li>磁器なのに、高いところから落ちても平気なのか</li></ul>
+<p>設計の記録を探してもらいましたが、<strong>どの答えも書かれていませんでした。</strong> ゲームの中の説明も、「飛べない土笛の鳥が、空へ落ちる」の一行だけです。ツグは、トゲに触れると割れるのに、どれだけ高いところから着地しても割れません。</p>
+<p>言葉にも、同じことを感じました。「窯の口」「星の斑」といったステージ名は、焼き物に関係しそうだとは思うものの、意味が分かりません。AIに聞くと、「星の斑」は、黒い器に星のような模様が浮かぶ「曜変天目」から取ったそうです。知っていれば粋な名前ですが、その説明もゲームの中にはありません。</p>
+<h3>AIは「うまくいくか」、私は「なぜそうなのか」</h3>
+<p>2つを並べてみると、こうなります。</p>
+<table class="c3"><thead><tr><th scope="col"></th><th scope="col">AIが考えていたこと</th><th scope="col">私が引っかかったこと</th></tr></thead><tbody><tr><th scope="row">カメラの反転</th><td data-label="AIが考えていたこと">左右が逆になり、操作しにくい</td><td data-label="私が引っかかったこと">世界がひっくり返る、このゲームらしさがなくなった</td></tr><tr><th scope="row">焼き物の世界</th><td data-label="AIが考えていたこと">コードで作りやすく、質感を出せる。割れて継ぐことが、ミスと再開に重なる</td><td data-label="私が引っかかったこと">なぜ焼き物なのか。ツグは、なぜ危険を冒して進むのか</td></tr></tbody></table>
+<p>AIの理由は、どれも筋が通っています。<strong>操作しやすいか、良く作れるか、仕組みと噛み合うか。つまり「うまくいくか」です。</strong> 一方、私が引っかかったのは、「このゲームらしいか」「この世界で、なぜそうなるのか」でした。採点役のAIの報告にも、こうした疑問は出てきません。</p>
+<p>最初は「センスのずれ」だと思いました。でも、センスのずれなら、人間同士でもよく起こります。<strong>そもそも思考回路が違い、違和感を感じるポイントが違う</strong>のです。当然といえば当然ですが、今回いちばん実感したのは、このことです。</p>
+<p>気づいた時点で頼めば、直してもらえたはずです。今回はあえて口を挟まなかったので、違いがそのまま作品に残りました。そのおかげで、「Opus 5.6は、このように考えるのか」という新しい学びもありました。</p>
+<p>この記事を書くために記録をたどってみると、ほかにも興味深い事実がいくつも見つかりました。<strong>作ったものだけでなく、「なぜそうしたのか」の記録を読むと、AIの考え方が見えてきます。</strong></p>
+<h2 id="s9">仕上げに、点検も頼んだ</h2>
+<p>最後に、セキュリティとコンプライアンスの点検を頼みました。重大な問題は見つからず、細かな点が直っています。</p>
+<p>印象に残ったのは、画面の点滅を調べたときのことです。激しい点滅は、見る人の体調に影響することがあります。測定結果はどの場面も「0回」。ところがAIは、この結果を疑い、<strong>わざと激しく点滅させた画面を測ってみました。それでも「0回」。測る道具のほうが壊れていたのです。</strong> 直して測り直し、国際的な目安に収まっていることを確かめています。</p>
+<p><strong>「問題なし」という結果が出たら、その道具が問題を見つけられるのかを確かめる。</strong> これは人の仕事でも、そのまま使えます。</p>
+<p>点検では、「Gravity Shift」という名前のゲームが、すでに複数あることも分かりました。個人の無料デモとしてはこのまま公開していますが、有料化や本格的な宣伝をするなら、名前の見直しが必要です。なお、これはAIによる簡易な点検で、専門家の診断や法的な保証ではありません。</p>
+<h2 id="s10">前回と今回で分かったこと</h2>
+<ol><li><strong>決めることを先に渡せば、途中の口出しは減らせる。</strong> 変えないもの、避けたいもの、合格の基準、確認のタイミングの4つを書いておく。ただし、書き忘れた観点は、そのまま抜け落ちる</li><li><strong>依頼文も、AIに直してもらう。</strong> 自分の言葉で書いてから、改良してもらうと早い</li><li><strong>採点は、事情を知らない別のAIにさせる。</strong> 「褒める必要はない」と添える</li><li><strong>感覚的な条件は、合否の出る形に変える。</strong> 「手触りを変えない」が、自動テストになった</li><li><strong>早いうちに、AIとは別の機器で人が触る。</strong> AIの手元で全部合格でも、最初のボタンが動かないことがある</li><li><strong>不具合は、起きるまでの流れを伝える。</strong> 同じ不具合でも、2回分の流れを並べると共通点が見えてくる</li><li><strong>気になったら「これは仕様？」と聞く。</strong> AIが黙って決めていることがある</li><li><strong>AIとは、違和感を感じるポイントが違う。</strong> 「おかしい」と思ったら、判断の理由を記録で読んでみる。AIの考え方が分かり、次に何を伝えればよいかも見えてくる。世界観を任せるなら、「なぜその設定なのかを、遊ぶ人に伝わるようにして」と頼んでおく</li></ol>
+<p>前回の「最後は、自分の手で触る」は、今回も変わりませんでした。変わったのは、<strong>その「最後」が来るまでに、人がいなくても進む距離</strong>です。</p>
+<h2 id="s11">おわりに</h2>
+<p>半年前に光る箱のまま諦めた主人公が、羽づくろいをして、割れて、金で継がれて戻ってくるようになりました。</p>
+<p>それを作ったAIが、「はじめる」ボタンの確認を忘れる。<strong>今のAIのすごさと危うさが、この1本に両方入っている気がします。</strong></p>
+<p>冒頭の「確かめたかったこと」に、自分なりに答えてみます。</p>
+<ol><li><strong>グラフィック、キャラクター、動きは、今は作れるのか。</strong> 作れました。半年前にどれだけお願いしても届かなかったところに、口を挟まなくても届いています。スマホの実機で見ても、満足できる出来でした。</li><li><strong>どこまでAIだけで進められるのか。</strong> 公開までは、ほぼAIだけで進みました。ただし、最初のボタンが動かないことにも、「なぜ焼き物なのか」が伝わらないことにも、AIは自分では気づきませんでした。</li></ol>
+<p>作る力は、半年で大きく伸びました。一方で、何に違和感を持つかは、人とAIで違います。<strong>だからこそ、最後に人が触って「あれ？」と思うことに、まだ意味があるのだと思います。</strong></p>
+<p>同じリメイクをGPT‑6.3 Astraにも頼んだらどうなるのかは、別の記事にまとめる予定です。</p>
+<p>よければ遊んでみてください。ボタンが動かなかったら、ぜひ教えてください。</p>
+<p class="play"><a href="https://shared-html-library.github.io/Gravity-shift-Opus5-6/">ゲームを遊ぶ</a><span>音あり推奨。スマホは横持ちがおすすめ</span></p>
+<p>元のゲームはこちら: <a href="https://shared-html-library.github.io/Gravity-shift-Original/">https://shared-html-library.github.io/Gravity-shift-Original/</a></p>
+</main>
+<footer><img src="images/closing.jpg" width="2250" height="990" alt="" loading="lazy"><p class="play"><a href="../">ゲームを遊ぶ</a><span>音あり推奨。スマホは横持ちがおすすめ</span></p></footer>
+</body>
+</html>

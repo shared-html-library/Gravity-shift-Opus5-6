@@ -72,3 +72,9 @@
 - Gitの名前とメールは、このリポジトリだけに設定した(GitHubの公開用noreplyアドレス)。ほかのアドレスは履歴に入れない。
 - `改良版プロンプト.md` が依頼の原文。`ベースプロンプト.txt` とともに私的なメモなので、`.git/info/exclude` でコミットから外している。
 - この開発環境は画面がリモート接続で32Hzに制限されている。性能は `UNCAP=1 node scripts/perf.ts 390x844 3 4` のように上限を外して測る。
+
+## 技術ブログ(2026-12-30に公開)
+
+- 公開先: https://shared-html-library.github.io/Gravity-shift-Opus5-6/blog/ (検索には載せない設定)。元のゲームは https://shared-html-library.github.io/Gravity-shift-Original/ 。
+- ページは `public/blog/` にあり、ゲームと一緒に配信される。直接は直さない。原稿と変換の道具は `docs/blog/`(ローカルのみ)で、原稿を直したら `node docs/blog/build.mjs` で作り直す。
+- 記事で触れた弱点(カメラの反転、設定の必然性、ステージ名の分かりにくさ)は、別のAIによるリメイクと比べるため、今は変えない。
