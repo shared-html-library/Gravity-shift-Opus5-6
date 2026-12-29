@@ -67,9 +67,11 @@ export class Ui {
   }
 
   private fillShelf(): void {
+    // 次に遊ぶ器の名札を、主ボタンと同じ藍で塗る
+    const next = STAGES.findIndex((_, i) => unlocked(this.save, i) && !this.save.stages[i].clear);
     $('.shelves').innerHTML = STAGES.map((d, i) => {
       const r = this.save.stages[i], open = unlocked(this.save, i);
-      return `<button class="vessel" data-cmd="stage:${i}" ${open ? '' : 'disabled'} aria-label="${open ? d.name : 'まだ開いていない器'}">${pot(i, !open ? 'locked' : r.clear ? 'clear' : 'open', r.shards)}<span class="label">${open ? d.name : '？'}${r.best ? `<small>${clock(r.best)}</small>` : ''}</span></button>`;
+      return `<button class="vessel${i === next ? ' next' : ''}" data-cmd="stage:${i}" ${open ? '' : 'disabled'} aria-label="${open ? d.name : 'まだ開いていない器'}">${pot(i, !open ? 'locked' : r.clear ? 'clear' : 'open', r.shards)}<span class="label">${open ? d.name : '？'}${r.best ? `<small>${clock(r.best)}</small>` : ''}</span></button>`;
     }).join('');
   }
 
