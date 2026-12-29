@@ -19,3 +19,6 @@ Desktop.ini
 # 秘密情報
 .env*
 .claude/settings.local.json
+
+# Blenderの中間出力(public へは pack.ts が変換して入れる)
+/art/out/

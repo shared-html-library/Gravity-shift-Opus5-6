@@ -1,0 +1,60 @@
+import * as THREE from 'three';
+
+const FOV = 22;
+export interface Shot { x: number; y: number; height: number }
+
+/** 横スクロールのカメラ。上下は落ち着かせ、進む先を見せる。反転しても回さない */
+export class CameraRig {
+  readonly camera = new THREE.PerspectiveCamera(FOV, 1, 1, 260);
+  private x = 0; private y = 0; private look = 1.6; private h = 13.5; private vx = 0;
+  private kickY = 0; private kickV = 0; private shake = 0; private zoom = 0;
+  private aspect = 1;
+  /** 画面の下を操作ボタンが占めるときに、見せたい範囲を上へずらす割合 */
+  lift = 0;
+
+  resize(w: number, h: number): void {
+    this.aspect = w / h;
+    this.camera.aspect = this.aspect;
+    this.camera.updateProjectionMatrix();
+  }
+  get viewHeight(): number { return Math.min(25, Math.max(12.4, 11.4 / this.aspect)); }
+
+  snap(x: number, y: number, g: number, facing = 1): void { this.look = 1.7 * facing; this.x = x + this.look; this.y = this.yFor(y, g); this.vx = 0; this.h = this.viewHeight; }
+  private yFor(y: number, g: number): number { return y * 0.34 - g * 0.35; }
+  kick(v: number): void { this.kickV += v; }
+  bump(z: number): void { this.zoom = Math.max(this.zoom, z); }
+  hit(s: number): void { this.shake = Math.max(this.shake, s); }
+
+  /** 遊んでいる間の追従 */
+  follow(dt: number, p: { x: number; y: number; vx: number; g: number; facing: number }): void {
+    const want = (this.aspect < 1 ? 1.2 : 2.0) * p.facing + THREE.MathUtils.clamp((Math.abs(p.vx) - 8) * Math.sign(p.vx), -20, 20) * 0.09;
+    this.look += (want - this.look) * (1 - Math.exp(-dt * 2.6));
+    this.x += (p.x + this.look - this.x) * (1 - Math.exp(-dt * 11));
+    this.y += (this.yFor(p.y, p.g) - this.y) * (1 - Math.exp(-dt * 3.6));
+    this.h += (this.viewHeight - this.h) * (1 - Math.exp(-dt * 4));
+    this.apply(dt, this.lift);
+  }
+
+  /** 題名やクリアの寄りの構図 */
+  frame(dt: number, s: Shot, speed = 3): void {
+    const k = 1 - Math.exp(-dt * speed);
+    this.x += (s.x - this.x) * k; this.y += (s.y - this.y) * k; this.h += (s.height - this.h) * k;
+    this.apply(dt, 0);
+  }
+  cut(s: Shot): void { this.x = s.x; this.y = s.y; this.h = s.height; this.apply(0, 0); }
+
+  private apply(dt: number, lift: number): void {
+    this.kickV += (-150 * this.kickY - 15 * this.kickV) * dt;
+    this.kickY += this.kickV * dt;
+    this.shake *= Math.exp(-dt * 9);
+    this.zoom *= Math.exp(-dt * 6);
+    const t = performance.now() * 0.045;
+    const h = this.h * (1 - this.zoom);
+    const z = h / 2 / Math.tan(FOV * Math.PI / 360);
+    const x = this.x + Math.sin(t * 1.7) * this.shake, y = this.y + this.kickY + Math.cos(t * 2.3) * this.shake - lift * h;
+    // わずかに見下ろし(反転中は見上げ)て、足場の面を見せる
+    this.camera.position.set(x, y + 0.6, z);
+    this.camera.lookAt(x, y, 0);
+    void this.vx;
+  }
+}

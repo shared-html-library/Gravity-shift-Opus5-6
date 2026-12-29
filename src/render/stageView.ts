@@ -1,0 +1,414 @@
+import * as THREE from 'three';
+import type { LevelSim } from '../core/physics.ts';
+import type { StageDef } from '../core/stages.ts';
+import { light } from './glaze.ts';
+import { MEANING, PALETTES, col, type Palette } from './palette.ts';
+import { dress, merge, place, plate, propMaterial, sway, turned } from './props.ts';
+import { mergeSlabs, slabGeometry, slabMaterial } from './slab.ts';
+
+const GLOW_VERT = 'varying vec2 vUv; varying vec2 vP; uniform vec2 uSize; void main(){ vUv = uv; vP = (uv - 0.5) * uSize; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position,1.0); }';
+
+interface Bell { group: THREE.Group; bell: THREE.Object3D; strip: THREE.Object3D; mat: THREE.ShaderMaterial; lit: boolean; a: number; v: number; x: number; y: number; g: number }
+
+export class StageView {
+  readonly group = new THREE.Group();
+  readonly slabMat: THREE.ShaderMaterial;
+  private movers: { mesh: THREE.Mesh; i: number }[] = [];
+  private flames: { i: number; mat: THREE.ShaderMaterial; on: number }[] = [];
+  private balls: THREE.Object3D[] = [];
+  private zones: THREE.ShaderMaterial[] = [];
+  private bells: Bell[] = [];
+  private shardMeshes: THREE.Object3D[] = [];
+  private gate = new THREE.Group();
+  private gateMat: THREE.ShaderMaterial;
+  private gateBell!: THREE.Object3D;
+  private gateGlow!: THREE.ShaderMaterial;
+  private gateSwing = 0;
+  private opened = 0;
+  private petals: THREE.InstancedMesh;
+  private petalState: { x: number; y: number; z: number; r: number; w: number; s: number }[] = [];
+  private p: Palette;
+  private def: StageDef;
+
+  constructor(def: StageDef) {
+    this.def = def;
+    this.p = PALETTES[def.world];
+    const p = this.p;
+    this.slabMat = slabMaterial(p, def.world);
+    const still: THREE.BufferGeometry[] = [];
+    def.platforms.forEach((q, i) => {
+      const seed = (Math.sin(q.x * 12.9 + q.y * 78.2) * 43758.5) % 1;
+      if (q.move) {
+        const mesh = new THREE.Mesh(slabGeometry(q.w, q.h, Math.abs(seed), 0, 0), this.slabMat);
+        this.movers.push({ mesh, i });
+        this.group.add(mesh);
+      } else still.push(slabGeometry(q.w, q.h, Math.abs(seed), q.x, q.y));
+    });
+    this.group.add(new THREE.Mesh(mergeSlabs(still), this.slabMat));
+    this.decorate();
+    this.hazards();
+    this.gateMat = propMaterial(1);
+    this.zonesAndGoal();
+    this.checkpoints();
+    this.pickups();
+
+    // 舞う花びら。落ちる向きが、いまの重力の向き
+    const leaf = new THREE.CircleGeometry(0.07, 7).scale(1, 0.62, 1);
+    this.petals = new THREE.InstancedMesh(leaf, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, color: '#ffffff' }), 56);
+    for (let i = 0; i < 56; i++) {
+      this.petalState.push({ x: (Math.random() - 0.5) * 34, y: (Math.random() - 0.5) * 20, z: -7 + Math.random() * 9.5, r: Math.random() * 6, w: Math.random() * 6, s: 0.6 + Math.random() * 0.9 });
+      this.petals.setColorAt(i, col(i % 3 ? p.petal : p.petal2));
+    }
+    this.petals.frustumCulled = false;
+    this.group.add(this.petals);
+  }
+
+  private decorate(): void {
+    const p = this.p, w = this.def.world;
+    const white = p.rim, blue = w === 2 ? '#2f6a4c' : w === 3 ? '#26356f' : '#2b52a8', pale = w === 2 ? '#d9a55e' : w === 3 ? '#6f8fe0' : '#8fc7ba';
+    const green = w === 2 ? '#6b7a35' : w === 3 ? '#4a6fb0' : '#5fae98';
+    const pots = [
+      turned([[0.0, 0, blue], [0.20, 0], [0.24, 0.05, white], [0.42, 0.26], [0.40, 0.50, blue], [0.37, 0.56, white], [0.24, 0.70], [0.22, 0.76, blue], [0.29, 0.86], [0.24, 0.85]]),
+      turned([[0.0, 0, pale], [0.17, 0], [0.28, 0.16], [0.30, 0.34], [0.17, 0.56], [0.09, 0.78], [0.08, 1.08, white], [0.13, 1.24], [0.09, 1.23]]),
+      turned([[0.0, 0, white], [0.14, 0], [0.15, 0.06, blue], [0.30, 0.18], [0.38, 0.38, white], [0.40, 0.44], [0.36, 0.43]]),
+      turned([[0.0, 0, blue], [0.30, 0], [0.52, 0.30], [0.60, 0.75], [0.50, 1.15, white], [0.32, 1.38], [0.30, 1.46, blue], [0.38, 1.58], [0.32, 1.57]], 36),
+    ];
+    // 磁器の花。茎は揺れる
+    const flower = (h: number, bend: number, kind: number): THREE.BufferGeometry => {
+      const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(bend * 0.1, h * 0.6, 0), new THREE.Vector3(bend, h, 0.02));
+      const k = (y: number): number => Math.max(0, y / h) ** 1.6 * h;
+      const parts = [dress(new THREE.TubeGeometry(c, 8, 0.018, 5), green, k)];
+      for (const [t, s] of [[0.25, 1], [0.42, -1]] as const) {
+        const q = c.getPoint(t);
+        parts.push(dress(new THREE.SphereGeometry(0.13 * Math.min(1, h + 0.25), 6, 4).scale(1, 0.26, 0.45).rotateZ(s * 0.65).translate(q.x + s * 0.11, q.y + 0.05, 0), green, k));
+      }
+      if (kind === 0) {
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2;
+          parts.push(dress(new THREE.SphereGeometry(0.085, 6, 4).scale(1, 0.62, 0.34).translate(0.095, 0, 0).rotateZ(a).rotateX(-0.25).translate(bend, h, 0.05), i % 2 ? white : p.petal2, k));
+        }
+        parts.push(dress(new THREE.SphereGeometry(0.052, 8, 6).translate(bend, h, 0.085), MEANING.gold, k));
+      } else if (kind === 1) {
+        // 釣鐘の花
+        for (const [t, s] of [[1, 1], [0.8, -1], [0.62, 1]] as const) {
+          const q = c.getPoint(t);
+          const bell = new THREE.LatheGeometry([[0.001, 0.10], [0.055, 0.085], [0.07, 0.02], [0.095, -0.04]].map(([x, y]) => new THREE.Vector2(x, y)).reverse(), 9);
+          parts.push(dress(bell.rotateZ(s * 0.35).translate(q.x + s * 0.09, q.y - 0.03, 0.02), t === 1 ? p.petal2 : white, k));
+        }
+      } else {
+        for (let i = 0; i < 4; i++) parts.push(dress(new THREE.SphereGeometry(0.05, 5, 4).scale(0.6, 2.2, 0.6).rotateZ((i - 1.5) * 0.3).translate(bend + (i - 1.5) * 0.05, h, 0), i % 2 ? white : p.petal2, k));
+      }
+      const g = merge(parts)!;
+      const s = g.attributes.aSway as THREE.BufferAttribute, ph = Math.random() * 6;
+      for (let i = 0; i < s.count; i++) s.setY(i, ph);
+      return g;
+    };
+    let s = 77 + this.def.platforms.length * 13;
+    const r = (): number => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const list: THREE.BufferGeometry[] = [];
+    const busy = (x: number, y: number): boolean =>
+      (this.def.hazards ?? []).some((h) => Math.abs(h.x - x) < h.w / 2 + 0.7 && Math.abs(h.y - y) < h.h / 2 + 1.2)
+      || (this.def.zones ?? []).some((z) => z.type === 'dash' && Math.abs(z.x - x) < z.w / 2 + 0.5)
+      || Math.abs(this.def.goal.x - x) < 2.6 || this.def.checkpoints.some((c) => Math.abs(c.x - x) < 0.9);
+    for (const q of this.def.platforms) {
+      if (q.move) continue;
+      for (const up of [1, -1] as const) {
+        const y = q.y + up * q.h / 2;
+        // 上下どちらの面も歩くので、両方に同じ庭がある
+        for (let x = q.x - q.w / 2 + 0.6 + r() * 0.8; x < q.x + q.w / 2 - 0.5; x += 0.55 + r() * (up === 1 ? 1.7 : 2.0)) {
+          if (busy(x, y)) continue;
+          // 別の足場に埋まる場所には置かない
+          if (this.def.platforms.some((o) => o !== q && Math.abs(o.x - x) < o.w / 2 + 0.4 && Math.abs(o.y - (y + up * 0.5)) < o.h / 2 + 0.45)) continue;
+          const back = -0.85 - r() * 0.65;
+          const k = r();
+          if (k < 0.12) list.push(place(pots[Math.floor(r() * 3)], x, y - up * 0.02, back, 0, 0.8 + r() * 0.5, up, r() * 6));
+          else if (k < 0.145) list.push(place(pots[3], x, y - up * 0.02, -1.1, 0, 0.9 + r() * 0.3, up, r() * 6));
+          else {
+            const n = 1 + Math.floor(r() * 3), kind = Math.floor(r() * 3);
+            for (let i = 0; i < n; i++) list.push(place(flower(0.35 + r() * 0.62, (r() - 0.5) * 0.4, kind), x + (r() - 0.5) * 0.5, y, back + r() * 0.3, 0, 0.95 + r() * 0.35, up));
+            if (r() < 0.35) list.push(place(flower(0.15 + r() * 0.12, (r() - 0.5) * 0.15, 2), x + 0.3, y, 0.55, 0, 0.8, up));
+          }
+        }
+      }
+    }
+    const g = merge(list);
+    if (g) this.group.add(new THREE.Mesh(g, propMaterial(0.8, '', 0.42)));
+  }
+
+  private hazards(): void {
+    const red = MEANING.danger, clay = '#ffe9d6', tip = '#ff6a3d';
+    const still: THREE.BufferGeometry[] = [];
+    const mat = propMaterial(0.8, 'c += vC * 0.16;');
+    (this.def.hazards ?? []).forEach((h, i) => {
+      if (h.look === 'flame') { this.flame(h, i); return; }
+      if (h.look === 'ball') {
+        const parts: THREE.BufferGeometry[] = [dress(new THREE.SphereGeometry(h.w * 0.30, 20, 14), MEANING.dangerDark)];
+        const R = h.w / 2;
+        for (let k = 0; k < 11; k++) parts.push(place(plate(R * 0.55, R * 0.92, k + i, red, tip, clay, 0.10), Math.cos(k / 11 * 6.283) * R * 0.28, Math.sin(k / 11 * 6.283) * R * 0.28, (k % 2 - 0.5) * 0.16, k / 11 * 6.283 - Math.PI / 2));
+        for (let k = 0; k < 5; k++) parts.push(place(plate(R * 0.5, R * 0.7, k + 40, red, tip, clay, 0.10).rotateX(1.0), Math.cos(k / 5 * 6.283) * R * 0.2, Math.sin(k / 5 * 6.283) * R * 0.2, R * 0.22, k / 5 * 6.283 - Math.PI / 2));
+        const m = new THREE.Mesh(merge(parts)!, mat);
+        m.position.set(h.x, h.y, 0);
+        this.balls.push(m);
+        this.group.add(m);
+        return;
+      }
+      const up = h.look === 'down' ? -1 : 1, base = h.y - up * h.h / 2;
+      const n = Math.max(2, Math.round(h.w / 0.34));
+      for (let row = 0; row < 3; row++) for (let k = 0; k < n; k++) {
+        const x = h.x - h.w / 2 + (k + 0.5 + (row === 1 ? 0.3 : -0.1)) * h.w / n, sd = i * 31 + k * 7 + row * 3;
+        const rr = Math.abs(Math.sin(sd * 12.7) * 437.5) % 1;
+        still.push(place(plate(0.40 + rr * 0.12, h.h * (row === 2 ? 0.75 : 1.02) + rr * 0.20, sd, red, tip, clay), Math.min(h.x + h.w / 2 - 0.12, x), base, -0.55 + row * 0.5, (rr - 0.5) * 0.42, 1, up, (rr - 0.5) * 1.1));
+      }
+    });
+    const g = merge(still);
+    if (g) this.group.add(new THREE.Mesh(g, mat));
+  }
+
+  private flame(h: { x: number; y: number; w: number; h: number }, i: number): void {
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { ...light, uSize: { value: new THREE.Vector2(2.2, h.h) }, uOn: { value: 0 }, uWarn: { value: 0 }, uSeed: { value: i * 3.7 } },
+      vertexShader: GLOW_VERT,
+      fragmentShader: /* glsl */ `
+        uniform float uTime, uOn, uWarn, uSeed; uniform vec2 uSize; varying vec2 vP;
+        float h1(vec2 p){ return fract(sin(dot(p, vec2(12.98,78.23)))*43758.5); }
+        float ns(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
+        void main(){
+          float y = vP.y, t = uTime * 9.0 + uSeed;
+          float wob = (ns(vec2(y * 1.3 - t * 0.55, uSeed)) - 0.5) * 0.36 + (ns(vec2(y * 3.7 - t, uSeed + 5.0)) - 0.5) * 0.20;
+          float x = abs(vP.x + wob * uOn);
+          float wd = 0.46 * uOn * (0.80 + 0.36 * ns(vec2(y * 2.3 - t * 0.9, 9.0)));
+          float outer = 1.0 - smoothstep(wd - 0.05, wd, x), mid = 1.0 - smoothstep(wd * 0.66 - 0.04, wd * 0.66, x), core = 1.0 - smoothstep(wd * 0.30 - 0.04, wd * 0.30, x);
+          vec3 c = mix(vec3(0.74, 0.055, 0.02), vec3(1.0, 0.27, 0.04), mid); c = mix(c, vec3(1.0, 0.86, 0.52), core);
+          float a = outer;
+          /* 点く前の予告: 細い筋と、走る火の粉 */
+          float line = (1.0 - smoothstep(0.02, 0.05, abs(vP.x))) * (0.35 + 0.65 * step(0.5, fract(y * 1.6 - uTime * 5.0)));
+          float warn = line * uWarn * (1.0 - uOn);
+          c = mix(c, vec3(1.0, 0.42, 0.12), warn * (1.0 - a)); a = max(a, warn);
+          /* 消えている間も、通り道が分かる薄い点線 */
+          float idle = (1.0 - smoothstep(0.015, 0.035, abs(vP.x))) * step(0.72, fract(y * 1.2)) * 0.5 * (1.0 - uOn) * (1.0 - uWarn);
+          c = mix(c, vec3(0.86, 0.22, 0.10), idle * (1.0 - a)); a = max(a, idle);
+          if (a < 0.01) discard; gl_FragColor = vec4(c, a);
+          #include <colorspace_fragment>
+        }`,
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, h.h), mat);
+    m.position.set(h.x, h.y, 0.1);
+    m.renderOrder = 8;
+    this.group.add(m);
+    this.flames.push({ i, mat, on: 0 });
+    const nozzle = turned([[0.0, 0, '#3a1d16'], [0.52, 0], [0.56, 0.10, MEANING.danger], [0.46, 0.30], [0.34, 0.42, '#ffe9d6'], [0.40, 0.50], [0.28, 0.48, '#2a120d'], [0.20, 0.30]]);
+    const g = merge([place(nozzle, h.x, h.y - h.h / 2 - 0.12, 0, 0, 0.92, 1), place(nozzle, h.x, h.y + h.h / 2 + 0.12, 0, 0, 0.92, -1)])!;
+    this.group.add(new THREE.Mesh(g, propMaterial(0.9)));
+  }
+
+  private zonesAndGoal(): void {
+    for (const z of this.def.zones ?? []) {
+      const dash = z.type === 'dash';
+      const dir = Math.sign(z.forceX ?? 1) || 1;
+      const mat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false,
+        uniforms: { ...light, uSize: { value: new THREE.Vector2(dash ? z.w + 0.6 : z.w, z.h) }, uC: { value: col(dash ? MEANING.dash : MEANING.flip) }, uDir: { value: dash ? dir : 1 }, uHit: { value: 0 } },
+        vertexShader: GLOW_VERT,
+        fragmentShader: dash ? /* glsl */ `
+          uniform float uTime, uDir, uHit; uniform vec3 uC; uniform vec2 uSize; varying vec2 vP;
+          void main(){ /* 進む向きへ流れる矢羽 */
+            vec2 p = vec2(vP.x * uDir, vP.y); float k = (p.x + uSize.x * 0.5) / uSize.x;
+            float u = p.x + abs(p.y) * 0.75 - uTime * 3.6, c = fract(u / 1.05) * 1.05 - 0.525;
+            float w = fwidth(u) * 1.2, th = 0.17 + 0.07 * uHit;
+            float a = (1.0 - smoothstep(th - w, th, abs(c))) * (1.0 - smoothstep(0.60, 0.68, abs(p.y)));
+            float fade = smoothstep(0.0, 0.22, k) * (1.0 - smoothstep(0.80, 1.0, k));
+            vec3 col = mix(uC, vec3(0.86, 1.0, 0.97), smoothstep(0.02, 0.10, c) * 0.55);
+            a *= fade * 0.95; if (a < 0.01) discard; gl_FragColor = vec4(col, a);
+            #include <colorspace_fragment>
+          }` : /* glsl */ `
+          uniform float uTime, uDir, uHit; uniform vec3 uC; uniform vec2 uSize; varying vec2 vP;
+          float h1(float n){ return fract(sin(n*127.1)*43758.5); }
+          void main(){ /* 次に落ちる向きへ流れる帯 */
+            float x = vP.x / uSize.x + 0.5, a = 0.0; vec3 col = uC;
+            float n = floor(uSize.x / 0.34), id = floor(x * n), f = (fract(x * n) - 0.5) / n * uSize.x;
+            float r = h1(id + 3.0), sp = 3.0 + r * 3.5, L = 3.4 + r * 2.0;
+            float s = fract((vP.y * uDir + 40.0) / L - uTime * sp / L + r * 7.0) * L;
+            float head = smoothstep(L * 0.45, L, s), wd = 0.030 + 0.085 * head;
+            float w = fwidth(vP.x);
+            float tip = L - s; float cap = step(length(vec2(f, max(0.0, 0.11 - tip))), 0.115);
+            a = (1.0 - smoothstep(wd - w, wd + w, abs(f))) * smoothstep(0.0, L * 0.5, s) * cap;
+            col = mix(uC, vec3(0.93, 0.86, 1.0), head * 0.65);
+            float veil = (0.20 + 0.10 * uHit) * (0.75 + 0.25 * sin(vP.y * 1.4 * uDir - uTime * 4.0));
+            float edge = 1.0 - smoothstep(0.045, 0.045 + w, abs(abs(vP.x) - uSize.x * 0.5 + 0.06));
+            a = max(max(a, veil), edge * 0.95); 
+            a *= smoothstep(uSize.y * 0.5, uSize.y * 0.5 - 0.8, abs(vP.y));
+            gl_FragColor = vec4(col, a);
+            #include <colorspace_fragment>
+          }`,
+      });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(dash ? z.w + 0.6 : z.w, z.h), mat);
+      m.position.set(z.x, z.y, dash ? -0.45 : -0.6);
+      m.renderOrder = 6;
+      this.group.add(m);
+      this.zones.push(mat);
+      if (dash) {
+        // 床に埋めたトルコ青の陶板
+        const floorSide = this.def.platforms.some((q) => Math.abs(q.x - z.x) < q.w / 2 && Math.abs(q.y + q.h / 2 - (z.y - z.h / 2)) < 0.1) ? -1 : 1;
+        const pad = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(slabGeometry(z.w, 0.16, 0.3, 0, 0, 0.6, -1.2));
+        const g = pad.geometry; g.deleteAttribute('aLocal'); g.deleteAttribute('aHalf');
+        pad.geometry = dress(g, MEANING.dash);
+        pad.material = propMaterial(1);
+        pad.position.set(z.x, z.y + floorSide * z.h / 2, 0);
+        this.group.add(pad);
+      }
+    }
+
+    // ゴール: 磁器の円い門。金の継ぎ目があり、中に鐘が下がる
+    const g = this.def.goal, R = 2.15, p = this.p;
+    const ring = new THREE.TorusGeometry(R, 0.30, 20, 96);
+    const blue = this.def.world === 2 ? '#2f7a56' : '#2b52a8';
+    const parts = [
+      dress(ring, (x, y) => { const a = Math.atan2(y, x) * 180 / Math.PI + 180; return Math.floor(a / 7.5) % 6 === 0 ? blue : p.rim; }),
+      dress(new THREE.TorusGeometry(R - 0.30, 0.055, 10, 96), MEANING.gold), dress(new THREE.TorusGeometry(R + 0.30, 0.045, 10, 96), MEANING.gold),
+    ];
+    for (const a of [0.55, 2.0, 2.75, 4.2, 5.6]) {
+      const c = new THREE.Vector3(Math.cos(a) * R, Math.sin(a) * R, 0);
+      parts.push(dress(new THREE.TorusGeometry(0.315, 0.035, 8, 20).rotateX(Math.PI / 2).rotateZ(a + 0.25 * Math.sin(a * 5)).translate(c.x, c.y, 0), MEANING.gold));
+    }
+    parts.push(place(turned([[0, 0, blue], [0.95, 0], [1.02, 0.10, p.rim], [0.80, 0.30], [0.72, 0.42, MEANING.gold], [0.66, 0.48]]), 0, -R - 0.42, 0));
+    const mesh = new THREE.Mesh(merge(parts)!, this.gateMat);
+    this.gate.add(mesh);
+    this.gateGlow = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { ...light, uSize: { value: new THREE.Vector2(R * 2, R * 2) }, uOpen: { value: 0 }, uC: { value: col(p.sun) }, uC2: { value: col(p.skyTop) } },
+      vertexShader: GLOW_VERT,
+      fragmentShader: `uniform float uTime, uOpen; uniform vec3 uC, uC2; varying vec2 vP;
+        void main(){ float r = length(vP) / 1.9, a = atan(vP.y, vP.x);
+          float sw = sin(a * 3.0 - r * 6.0 - uTime * 1.6) * 0.5 + 0.5, s2 = sin(a * 5.0 + r * 9.0 + uTime * 1.1) * 0.5 + 0.5;
+          vec3 c = mix(uC2, uC, clamp(0.35 + 0.45 * sw * s2 + uOpen, 0.0, 1.0));
+          float al = (1.0 - smoothstep(0.98, 1.0, r)) * (0.62 + 0.2 * sw + uOpen);
+          if (al < 0.01) discard; gl_FragColor = vec4(c, min(al, 1.0));
+          #include <colorspace_fragment>
+        }`,
+    });
+    const disc = new THREE.Mesh(new THREE.PlaneGeometry(R * 2, R * 2), this.gateGlow);
+    disc.position.z = -0.05;
+    disc.renderOrder = 5;
+    this.gate.add(disc);
+    const hang = new THREE.Group();
+    hang.position.y = R - 0.3;
+    hang.add(new THREE.Mesh(this.bellGeometry(1.5), this.gateMat));
+    this.gate.add(hang);
+    this.gateBell = hang;
+    this.gate.position.set(g.x, g.y - g.height / 2 + R + 0.35, -0.75);
+    this.group.add(this.gate);
+  }
+
+  private bellGeometry(k: number): THREE.BufferGeometry {
+    const blue = this.def.world === 2 ? '#2f7a56' : '#2b52a8', w = this.p.rim;
+    const body = turned([[0.23, -0.44, w], [0.245, -0.42, blue], [0.225, -0.36, w], [0.20, -0.24], [0.17, -0.14, blue], [0.10, -0.06], [0.02, -0.04]], 24);
+    return merge([
+      place(dress(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 5), '#3a2a2a'), 0, 0, 0), place(body, 0, 0, 0),
+      place(dress(new THREE.CylinderGeometry(0.010, 0.010, 0.30, 5), '#3a2a2a'), 0, -0.45, 0),
+    ])!.scale(k, k, k);
+  }
+
+  private checkpoints(): void {
+    for (const c of this.def.checkpoints) {
+      const group = new THREE.Group();
+      const iron = this.def.world === 3 ? '#8f9fd0' : '#4a3330';
+      const curve = new THREE.CatmullRomCurve3([[0, 0, 0], [0, 0.9, 0], [0, 1.75, 0], [0.12, 2.08, 0], [0.38, 2.12, 0], [0.52, 1.95, 0]].map((v) => new THREE.Vector3(...(v as [number, number, number]))));
+      const post = merge([place(dress(new THREE.TubeGeometry(curve, 40, 0.045, 8), iron), 0, 0, 0), place(turned([[0, 0, '#2b52a8'], [0.28, 0], [0.30, 0.08, this.p.rim], [0.16, 0.20], [0.06, 0.26]]), 0, 0, 0)])!;
+      group.add(new THREE.Mesh(post, propMaterial(0.8)));
+      const mat = propMaterial(1);
+      const bell = new THREE.Group();
+      bell.position.set(0.52, 1.93, 0);
+      bell.add(new THREE.Mesh(this.bellGeometry(1), mat));
+      const strip = new THREE.Mesh(dress(new THREE.PlaneGeometry(0.17, 0.46, 1, 1).translate(0, -0.23, 0), '#f3f6f4'), mat);
+      strip.position.y = -0.60;
+      bell.add(strip);
+      group.add(bell);
+      group.position.set(c.x, c.y, -0.7);
+      group.rotation.z = c.g === 1 ? 0 : Math.PI;
+      this.group.add(group);
+      this.bells.push({ group, bell, strip, mat, lit: false, a: 0, v: 0, x: c.x, y: c.y, g: c.g });
+    }
+  }
+
+  private pickups(): void {
+    const g = merge([
+      place(plate(0.60, 0.82, 3, MEANING.gold, '#ffe08a', '#fff6df', 0.14), 0, -0.34, 0),
+      place(plate(0.36, 0.50, 8, '#ffffff', '#cfe0ff', MEANING.gold, 0.15), 0.02, -0.24, 0),
+    ])!;
+    const mat = propMaterial(1.3, 'c += vC * 0.22;');
+    for (const s of this.def.shards) {
+      const o = new THREE.Group();
+      o.add(new THREE.Mesh(g, mat));
+      const halo = new THREE.Mesh(new THREE.RingGeometry(0.66, 0.72, 48), new THREE.MeshBasicMaterial({ color: MEANING.gold, transparent: true, opacity: 0.85, depthWrite: false }));
+      halo.renderOrder = 7;
+      o.add(halo);
+      o.position.set(s.x, s.y, 0);
+      this.group.add(o);
+      this.shardMeshes.push(o);
+    }
+  }
+
+  lightBell(i: number, ring = true): void {
+    const b = this.bells[i];
+    if (!b) return;
+    b.lit = true;
+    if (ring) b.v = 9;
+  }
+  setShard(i: number, taken: boolean): void { if (this.shardMeshes[i]) this.shardMeshes[i].visible = !taken; }
+  openGate(): void { this.opened = 1; this.gateSwing = 1; }
+  hitZone(i: number): void { if (this.zones[i]) this.zones[i].uniforms.uHit.value = 1; }
+  get gatePosition(): THREE.Vector3 { return this.gate.position; }
+  bellPosition(i: number): [number, number] { const b = this.bells[i]; return [b.x + 0.5 * b.g, b.y + 1.6 * b.g]; }
+
+  update(dt: number, t: number, level: LevelSim, alpha: number, step: number, bird: { x: number; y: number; vx: number; gravity: number; visible: boolean }, cam: THREE.Vector3): void {
+    const u = this.slabMat.uniforms.uBird.value as THREE.Vector4;
+    u.set(bird.x, bird.y, bird.gravity, bird.visible ? 1 : 0);
+    sway.uBirdPos.value.set(bird.x, bird.y, bird.vx);
+    sway.uGust.value *= Math.exp(-dt * 2.6);
+    // 物理は60Hz固定なので、描画の時刻まで戻して滑らかにする
+    const back = (1 - alpha) * step;
+    for (const m of this.movers) { const p = level.platforms[m.i]; m.mesh.position.set(p.x - p.vx * back, p.y - p.vy * back, 0); }
+    for (const f of this.flames) {
+      const h = level.hazards[f.i], left = h.laser ? h.laser.interval - h.laser.timer : 9;
+      f.on += ((h.active ? 1 : 0) - f.on) * (1 - Math.exp(-dt * (h.active ? 38 : 22)));
+      f.mat.uniforms.uOn.value = f.on;
+      f.mat.uniforms.uWarn.value = !h.active && left < 0.45 ? 1 : 0;
+    }
+    this.balls.forEach((b, i) => { b.rotation.z = t * (i % 2 ? 0.9 : -0.9); });
+    (this.def.zones ?? []).forEach((z, i) => {
+      const m = this.zones[i];
+      if (z.type === 'gravity') m.uniforms.uDir.value = bird.gravity;
+      m.uniforms.uHit.value *= Math.exp(-dt * 4);
+    });
+    for (const b of this.bells) {
+      b.v += (-46 * b.a - 1.5 * b.v) * dt; b.a += b.v * dt;
+      b.bell.rotation.z = b.a * 0.5 + Math.sin(t * 1.3 + b.x) * 0.05;
+      b.strip.rotation.set(Math.sin(t * 2.2 + b.x) * 0.5, Math.sin(t * 1.4 + b.x) * 0.8, b.a * 0.4);
+      const g = b.mat.uniforms.uGlow;
+      g.value += ((b.lit ? 0.42 : 0) - g.value) * (1 - Math.exp(-dt * 6));
+    }
+    this.shardMeshes.forEach((o, i) => {
+      if (!o.visible) return;
+      o.position.y = this.def.shards[i].y + Math.sin(t * 2.4 + i) * 0.10;
+      o.children[0].rotation.y = t * 2.2 + i;
+      o.children[1].scale.setScalar(1 + 0.06 * Math.sin(t * 4 + i));
+    });
+    this.gateGlow.uniforms.uOpen.value += (this.opened * 0.75 - this.gateGlow.uniforms.uOpen.value) * (1 - Math.exp(-dt * 5));
+    this.gateSwing *= Math.exp(-dt * 0.9);
+    this.gateBell.rotation.z = Math.sin(t * 7.5) * 0.55 * this.gateSwing + Math.sin(t * 1.2) * 0.04;
+
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    this.petalState.forEach((s, i) => {
+      s.y -= bird.gravity * (0.75 + 0.5 * s.s) * dt * (1 + 3.5 * sway.uGust.value);
+      s.x += (Math.sin(t * 0.9 + s.w) * 0.35 - 0.35) * dt;
+      s.r += dt * (0.8 + s.s);
+      const wx = ((s.x - cam.x) % 34 + 51) % 34 - 17, wy = ((s.y - cam.y) % 20 + 30) % 20 - 10;
+      e.set(s.r, s.r * 0.7 + s.w, s.r * 0.4);
+      this.petals.setMatrixAt(i, m.compose(v.set(cam.x + wx, cam.y + wy, s.z), q.setFromEuler(e), sc.setScalar(s.s)));
+    });
+    this.petals.instanceMatrix.needsUpdate = true;
+  }
+
+  dispose(): void {
+    this.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } });
+  }
+}

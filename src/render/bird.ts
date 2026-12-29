@@ -67,6 +67,11 @@ export class BirdModel {
     uMend: { value: 0 }, uFlash: { value: 0 }, uLine: { value: 0.0095 },
   };
 
+  /** 破片用。同じ絵付けで、骨は使わない */
+  solidMaterial(): THREE.ShaderMaterial {
+    return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.uniforms, defines: { BAKED: '' }, side: THREE.DoubleSide });
+  }
+
   static async load(): Promise<BirdModel> {
     const m = new BirdModel();
     const paint = loadTexture('textures/tsugu.webp');
