@@ -4,8 +4,10 @@ import { Sound, guarded } from './app/audio.ts';
 import { Game } from './app/game.ts';
 import { InputHub } from './app/input.ts';
 import { Quality } from './app/quality.ts';
-import { loadSave, writeSave } from './app/save.ts';
-import { Ui, type Command } from './app/ui.ts';
+import { loadSave, recordRun, recordStage, RULES, writeSave } from './app/save.ts';
+import { earned, MEDALS } from './app/medals.ts';
+import type { Rule } from './core/session.ts';
+import { Ui, type Command, type RunInfo } from './app/ui.ts';
 import { Wipe } from './app/wipe.ts';
 import { STAGES } from './core/stages.ts';
 import { Veil } from './app/veil.ts';
@@ -32,10 +34,17 @@ quality.onChange = (_, level) => { game.fx.density = [1, 1, 0.9, 0.75, 0.55, 0.4
 new ResizeObserver(fit).observe(canvas);
 
 let clearTimer = 0;
+/** 無傷の通しの途中経過 */
+const run = { time: 0, shards: 0 };
+const flawless = (): boolean => save.rule === 'flawless';
+const runInfo = (i: number, done: boolean, best: boolean): RunInfo => ({ index: i, done, best, time: run.time, shards: run.shards, reach: save.run.reach });
+/** いまの遊び方で始める。無傷は、どこからでも1面に戻る */
+function begin(i: number): void { run.time = run.shards = 0; play(flawless() ? 0 : i); }
 function play(i: number): void {
   clearTimeout(clearTimer);
-  save.last = i; writeSave(save);
-  game.start(i, 'play');
+  if (!flawless()) save.last = i;
+  writeSave(save);
+  game.start(i, 'play', save.rule);
   game.paused = false;
   sound.play(STAGES[i].world); sound.reset();
   ui.enterStage(i, input.device);
@@ -50,7 +59,7 @@ function toMenu(screen: 'title' | 'shelf'): void {
   ui.show(screen);
 }
 function pause(): void {
-  if (ui.screen !== 'play' || game.mode !== 'play' || wipe.busy) return;
+  if (ui.screen !== 'play' || game.mode !== 'play' || wipe.busy || (flawless() && game.session.state === 'dead')) return;
   game.paused = true; input.reset(); input.enabled = false;
   sound.calm(true); ui.show('pause');
 }
@@ -62,13 +71,23 @@ ui.onCommand = (c: Command) => {
   else if (c === 'resume') resume();
   else if (c === 'full') { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => {}); }
   else if (c === 'credits') ui.show('credits');
-  else if (c === 'start') void wipe.through(() => play(save.last));
-  else if (c === 'retry') void wipe.through(() => play(game.stage));
+  else if (c === 'medals') ui.show('medals');
+  else if (c === 'shelf' && ui.screen === 'medals') ui.show('shelf');
+  else if (c.startsWith('rule:')) { save.rule = c.slice(5) as Rule; writeSave(save); ui.fillShelf(); }
+  else if (c === 'start') void wipe.through(() => begin(save.last));
+  else if (c === 'retry') void wipe.through(() => begin(flawless() ? 0 : game.stage));
   else if (c === 'next') void wipe.through(() => play(Math.min(STAGES.length - 1, game.stage + 1)));
   else if (c === 'shelf' || c === 'title') void wipe.through(() => toMenu(c));
-  else void wipe.through(() => play(Number(c.slice(6))));
+  else void wipe.through(() => begin(Number(c.slice(6))));
 };
 ui.onSound = (k) => { sound.unlock(); sound.ui(k); };
+ui.onAward = () => sound.checkpoint();
+/** 記録を書く前と後を比べ、新しく手に入れた豆皿を知らせる */
+function withAwards(write: () => void): void {
+  const before = earned(save); write();
+  const fresh = MEDALS.filter((m, i) => !before[i] && m.got(save));
+  if (fresh.length) ui.award(fresh);
+}
 ui.onSetting = () => { sound.setVolumes({ music: save.music, sfx: save.sfx }); game.rig.calm = save.calm; writeSave(save); };
 game.rig.calm = save.calm;
 input.onPause = () => { if (ui.screen === 'play') pause(); else ui.goBack(); };
@@ -90,15 +109,33 @@ game.onEvent = (e, s) => {
     case 'flip': case 'zoneflip': sound.flip(p.gravity); break;
     case 'land': sound.land(e.speed); break;
     case 'dash': sound.dash(); break;
-    case 'die': sound.die(); if (input.device === 'touch') navigator.vibrate?.(25); break;
-    case 'respawn': sound.mend(); sound.reset(); break;
+    case 'die':
+      sound.die(); if (input.device === 'touch') navigator.vibrate?.(25);
+      if (s.rule === 'flawless') {
+        input.enabled = false; input.reset(); ui.hideControls();
+        const i = game.stage; run.time += s.seconds;
+        withAwards(() => recordRun(save, i, false, 0, 0)); writeSave(save);
+        clearTimer = window.setTimeout(() => ui.runEnd(runInfo(i, false, false)), 750);
+      }
+      break;
+    case 'respawn': sound.mend(); sound.reset(); if (s.rule === 'bare') ui.count(s.shards); break;
     case 'checkpoint': sound.checkpoint(); break;
     case 'shard': sound.shard(s.shards.filter(Boolean).length - 1); ui.count(s.shards, e.index); break;
     case 'goal': {
       sound.goal(); input.enabled = false; input.reset(); ui.hideControls();
-      const i = game.stage, r = save.stages[i], best = r.clear && s.seconds < r.best;
-      r.best = r.clear ? Math.min(r.best, s.seconds) : s.seconds;
-      r.clear = true; r.shards = r.shards.map((v, k) => v || s.shards[k]);
+      const i = game.stage, end = i === STAGES.length - 1;
+      let best = false, top = false;
+      if (s.rule === 'flawless') { run.time += s.seconds; run.shards += s.shards.filter(Boolean).length; }
+      withAwards(() => {
+        best = recordStage(save, s.rule, i, s.seconds, s.shards);
+        if (s.rule === 'flawless') top = recordRun(save, Math.min(STAGES.length - 1, i + 1), end, run.time, run.shards);
+      });
+      if (s.rule === 'flawless') {
+        writeSave(save);
+        // 次の面へは、止まらずに進む
+        clearTimer = window.setTimeout(() => { if (end) ui.runEnd(runInfo(i, true, top)); else void wipe.through(() => play(i + 1)); }, 1500);
+        break;
+      }
       save.last = Math.min(STAGES.length - 1, i + 1);
       writeSave(save);
       clearTimer = window.setTimeout(() => ui.clear({ index: i, time: s.seconds, best, shards: s.shards, misses: s.misses }), 1500);
@@ -123,6 +160,8 @@ let loaded = 0;
 const grow = (): void => { loaded++; fill.setAttribute('y', String(128 - loaded * 32)); };
 await Promise.all([game.load().then(grow), document.fonts.load('20px Tsugu').then(grow)]);
 fit();
+const wantRule = q.get('rule') as Rule | null;
+if (wantRule && RULES.includes(wantRule)) save.rule = wantRule;
 const first = q.get('stage');
 if (first) { save.last = Number(first) - 1; play(save.last); } else { game.start(save.last, 'title'); ui.show('title'); }
 sound.play(STAGES[save.last].world);
@@ -140,7 +179,7 @@ if (test) {
     const dt = Math.max(0, (t - last) / 1000); last = t;
     input.poll();
     // 棚は不透明なので、裏の描画を休ませる
-    if (ui.screen !== 'shelf') { if (!q.has('best')) quality.tick(dt); game.frame(dt, () => input.take()); }
+    if (ui.screen !== 'shelf' && ui.screen !== 'medals') { if (!q.has('best')) quality.tick(dt); game.frame(dt, () => input.take()); }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);

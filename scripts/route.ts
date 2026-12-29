@@ -13,7 +13,7 @@ const page = await browser.newPage({ viewport: { width, height }, hasTouch: touc
 const errors: string[] = [];
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text().slice(0, 600)); });
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(`${flag('url') ?? 'http://127.0.0.1:5173/'}?test&best&stage=${stage}`);
+await page.goto(`${flag('url') ?? 'http://127.0.0.1:5173/'}?test&best&stage=${stage}${flag('rule') ? `&rule=${flag('rule')}` : ''}`);
 await page.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 10000 }).catch(() => errors.push('起動しない'));
 await page.waitForTimeout(400);
 if (errors.length) { console.log(stage, errors); await browser.close(); process.exit(1); }

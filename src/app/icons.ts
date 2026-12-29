@@ -18,10 +18,15 @@ export const shardIcon = (on: boolean): string => svg(on
 /** 棚の器。背景と同じ、造形した器の画像を使う。割れ目は取った欠片のぶんだけ金で継がれる */
 const POTS = ['1_jar', '1_bottle', '2_jar', '2_gourd', '3_bottle', '3_jar'];
 const CRACKS = ['M38 -4l5 26-9 16 11 20-6 18 7 30', 'M104 34l-24 9-7 20 12 14-9 34', 'M-4 78l24-9 13 11 20-13 16 15 14-7'];
+/** 実績の豆皿。手に入れたものは金の縁、まだのものは素地の点線 */
+export const dish = (art: string, got: boolean): string => svg(got
+  ? `<circle cx="24" cy="24" r="23" fill="#1f3f8f"/><circle cx="24" cy="24" r="21" fill="#fbfaf1"/><circle cx="24" cy="24" r="18.5" fill="none" stroke="#e0a526" stroke-width="2.4"/><path d="${art}" fill="none" stroke="#1f3f8f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`
+  : `<circle cx="24" cy="24" r="21.5" fill="none" stroke="#8b98b5" stroke-width="2" stroke-dasharray="4 4"/><path d="${art}" fill="none" stroke="#a9b4ca" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`, '0 0 48 48', 'dish');
+
 /** state: locked=まだ影だけ / open=素焼き / clear=焼き上がり */
-export function pot(i: number, state: 'locked' | 'open' | 'clear', shards: boolean[]): string {
+export function pot(i: number, state: 'locked' | 'open' | 'clear', shards: boolean[], whole = false): string {
   const url = `${import.meta.env.BASE_URL}textures/bg/${POTS[i]}.webp`;
-  const lines = state === 'locked' ? '' : `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="-webkit-mask-image:url(${url});mask-image:url(${url})">${CRACKS.map((c, k) => (shards[k] ? `<path d="${c}" class="gold0"/><path d="${c}" class="gold1"/>` : `<path d="${c}" class="crack"/>`)).join('')}</svg>`;
+  const lines = state === 'locked' || whole ? '' : `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="-webkit-mask-image:url(${url});mask-image:url(${url})">${CRACKS.map((c, k) => (shards[k] ? `<path d="${c}" class="gold0"/><path d="${c}" class="gold1"/>` : `<path d="${c}" class="crack"/>`)).join('')}</svg>`;
   return `<span class="pot ${state}"><span class="body"><img src="${url}" alt="" draggable="false">${lines}</span></span>`;
 }
 

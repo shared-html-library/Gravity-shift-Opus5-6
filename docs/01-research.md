@@ -79,3 +79,10 @@
 - **UIの文字**: 小さな文字は背景との差4.5:1以上([Unity](https://unity.com/blog/video-game-accessibility-basics))。読むのに高い読解力を要らなくする([XAG 101](https://learn.microsoft.com/gaming/accessibility/guidelines))。
 - **配置**: 安全な場所で仕組みに出会わせてから使わせる([Suzy Cube](https://gamedeveloper.com/design/lessons-from-suzy-cube-level-design-breakdown))。失敗を取り返せる刻みで難しくする([DEV](https://dev.to/gamh5games/designing-difficulty-curves-that-work-in-browser-platformer-games-id8))。
 - **音**: 先読みで予約する([web.dev](https://web.dev/articles/audio-scheduling))。鐘や陶器は、減衰する正弦波の束で作れる([Sound on Sound](https://www.soundonsound.com/techniques/synthesizing-bells))。
+
+## 7. 高難易度の遊び方(2026-12-30、検索結果の要約で確認)
+
+- Celesteの金のイチゴは、章を一度もミスせずに終えたときだけ取れ、ミスすると取り直しになる([Wiki](https://celestegame.fandom.com/wiki/Golden_Strawberries_Guide))。
+- Shovel Knightは復帰地点を壊すと宝石が出て、その面の復帰地点をすべて壊すと実績になる。安全網を、自分で手放すかどうかの選択にしている([開発元の記事](https://www.yachtclubgames.com/blog/check-point-design))。
+- Super Meat Boyは、章をミスなしで終える実績がある。復帰はほぼ瞬時で、失敗の負担を軽くしている([実績の一覧](https://www.gamerevolution.com/guides/48502-super-meat-boy-achievements)、[開発者の説明](https://www.gamedeveloper.com/game-platforms/-i-super-meat-boy-i-s-mcmillen-explains-why-so-hard-))。
+- → 難しい遊び方は自分で選ぶもの、として分ける。配置と物理は変えない。やり直しは速く保つ。達成は実績として残す。

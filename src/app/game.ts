@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { STEP, type Input } from '../core/physics.ts';
-import { Session, type SessionEvent } from '../core/session.ts';
+import { Session, type SessionEvent, type Rule } from '../core/session.ts';
 import { STAGES } from '../core/stages.ts';
 import { Backdrop } from '../render/backdrop.ts';
 import { BirdModel } from '../render/bird.ts';
@@ -64,7 +64,7 @@ export class Game {
     for (const s of this.shards) { s.m.frustumCulled = false; this.shardRoot.add(s.m); }
   }
 
-  start(index: number, mode: Scene = 'play'): void {
+  start(index: number, mode: Scene = 'play', rule: Rule = 'normal'): void {
     const changed = index !== this.stage || !this.view;
     this.stage = index;
     this.mode = mode;
@@ -79,9 +79,9 @@ export class Game {
       this.back = new Backdrop(def.world, Math.min(...xs), Math.max(...xs), index + 3, def.sun, def.landmarks);
       this.scene.add(this.back.group);
     } else { this.view!.dispose(); this.scene.remove(this.view!.group); }
-    this.view = new StageView(def);
+    this.session = new Session(def, true, rule);
+    this.view = new StageView(this.session.def);
     this.scene.add(this.view.group);
-    this.session = new Session(def);
     this.bird.uniforms.uMend.value = 0;
     this.fx.clear();
     this.shardRoot.visible = false; this.shardT = this.mendT = -1;
@@ -213,6 +213,9 @@ export class Game {
     const s = this.session.spawnPoint();
     this.prev = { x: s.x, y: s.y };
     this.anim.reset(s.x, s.y, s.g);
+    this.session.shards.forEach((v, i) => this.view!.setShard(i, v));
+    // 遠くの初めまで戻るときは、画面を流さずに切り替える
+    if (this.session.rule === 'bare') this.rig.snap(s.x, s.y, s.g);
     this.mendT = 0;
     this.shardT = -1;
     this.bird.uniforms.uMend.value = Math.min(8, this.session.misses);

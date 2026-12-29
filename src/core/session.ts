@@ -3,6 +3,9 @@ import type { StageDef } from './stages.ts';
 
 export type SessionEvent = SimEvent | { type: 'checkpoint' | 'shard'; index: number } | { type: 'respawn' };
 
+/** 遊び方。normal: 風鈴から戻る / bare: 風鈴がなく、その面の初めから / flawless: 6面を通し、割れたら終わり */
+export type Rule = 'normal' | 'bare' | 'flawless';
+
 /** ミスしてから操作が戻るまで(ステップ数)。0.45秒 */
 export const RESPAWN_STEPS = 27;
 /** これより外へ出たら、場外の判定を待たずに落下とみなす(足場はこの内側にしか置かない) */
@@ -12,7 +15,8 @@ const PICK = 0.95;
 /** 1回の挑戦。描画を知らないので、テストや操作ロボットからもそのまま使う */
 export class Session {
   readonly def: StageDef;
-  readonly level: LevelSim;
+  readonly rule: Rule;
+  level: LevelSim;
   readonly player: PlayerSim;
   state: 'play' | 'dead' | 'clear' = 'play';
   steps = 0;
@@ -23,7 +27,9 @@ export class Session {
   private wait = 0;
   readonly events: SessionEvent[] = [];
 
-  constructor(def: StageDef, assist = true) {
+  constructor(src: StageDef, assist = true, rule: Rule = 'normal') {
+    const def = rule === 'normal' ? src : { ...src, checkpoints: [] };
+    this.rule = rule;
     this.def = def;
     this.level = new LevelSim(def);
     this.player = new PlayerSim(assist);
@@ -45,7 +51,10 @@ export class Session {
     this.steps++;
     const p = this.player;
     if (this.state === 'dead') {
+      if (this.rule === 'flawless') return this.events;
       if (--this.wait <= 0) {
+        // 風鈴なしは1回の挑戦をまるごとやり直す。仕掛けの動きも初めに戻すので、毎回同じ条件になる
+        if (this.rule === 'bare') { this.level = new LevelSim(this.def); this.shards.fill(false); this.steps = 0; }
         const s = this.spawnPoint();
         p.spawn(s.x, s.y, s.g);
         this.state = 'play';
