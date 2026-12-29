@@ -18,21 +18,48 @@ export class InputHub {
   private fresh = new Set<Action>();
   private padPrev = new Set<Action>();
   private padY = 0;
+  /** 一度は中央に戻ったスティック。戻らないものは、壊れているか別の種類の機器なので使わない */
+  private centered = new Set<number>();
+  /** いま繰り返しが届いているキー。繰り返しが急に途絶えたら、離した知らせを取りこぼしたとみなす */
+  private rep: { code: string; at: number; gap: number; n: number } | null = null;
+  private lost = new Set<string>();
+  private polled = 0;
+  private fingers = new Map<number, string>();
   private areas: { el: HTMLElement; action: Action }[] = [];
 
   constructor() {
     addEventListener('keydown', (e) => {
       const a = KEYS[e.code];
+      this.track(e);
       if (!a || e.ctrlKey || e.metaKey || e.altKey) return;
       this.use('keyboard');
       if (a === 'pause') { if (!e.repeat) this.onPause(); return; }
       if (!this.enabled) return;
       e.preventDefault();
-      if (!e.repeat) this.press(e.code, a);
+      // 離した知らせが抜けたまま、もう一度押された場合も、新しく押したものとして扱う
+      if (!e.repeat) { this.release(e.code); this.press(e.code, a); }
+      else if (this.lost.delete(e.code)) this.press(e.code, a);
     });
-    addEventListener('keyup', (e) => this.release(e.code));
+    addEventListener('keyup', (e) => { this.rep = null; this.lost.delete(e.code); this.release(e.code); });
     addEventListener('blur', () => this.reset());
     document.addEventListener('visibilitychange', () => this.reset());
+  }
+
+  private track(e: KeyboardEvent): void {
+    const now = performance.now(), r = this.rep;
+    if (!e.repeat) { this.rep = null; this.lost.delete(e.code); }
+    else if (r?.code === e.code) { r.gap = Math.max(r.gap * 0.8, now - r.at); r.at = now; r.n++; }
+    else this.rep = { code: e.code, at: now, gap: 0, n: 1 };
+  }
+  /** 離した知らせが届かなかったキーを見つけて離す。間違いでも、次の繰り返しで押し直される */
+  private sweep(): void {
+    const now = performance.now(), late = now - this.polled > 120;
+    this.polled = now;
+    const keys = [...this.held.keys()].filter((k) => k in KEYS);
+    if (!keys.length || late) return;
+    if (!document.hasFocus()) { for (const k of keys) this.release(k); return; }
+    const r = this.rep;
+    if (r && r.n > 2 && this.held.has(r.code) && now - r.at > Math.max(300, r.gap * 4)) { this.release(r.code); this.lost.add(r.code); this.rep = null; }
   }
 
   private use(d: Device): void { if (d !== this.device) { this.device = d; this.onDevice(); } }
@@ -43,7 +70,7 @@ export class InputHub {
     this.paint();
   }
   private release(id: string): void { if (this.held.delete(id)) this.paint(); }
-  reset(): void { this.held.clear(); this.fresh.clear(); this.paint(); }
+  reset(): void { this.rep = null; this.lost.clear(); this.held.clear(); this.fresh.clear(); this.paint(); }
 
   /** 画面のボタン。指を滑らせて隣へ移っても反応し、指ごとに追うので同時押しできる */
   bindTouch(root: HTMLElement, buttons: Record<string, Action>): void {
@@ -59,7 +86,7 @@ export class InputHub {
       return best;
     };
     const side = (a: Action): string => (a === 'left' || a === 'right' ? 'move' : 'act');
-    const from = new Map<number, string>();
+    const from = this.fingers;
     root.addEventListener('pointerdown', (e) => {
       if (!this.enabled) return;
       this.use('touch');
@@ -71,7 +98,7 @@ export class InputHub {
     });
     addEventListener('pointermove', (e) => {
       const group = from.get(e.pointerId);
-      if (!group) return;
+      if (!group || !this.enabled) return;
       const a = at(e), id = `p${e.pointerId}`;
       if (group === 'move') {
         // 移動は、指が少し外れても離すまで続ける
@@ -83,6 +110,10 @@ export class InputHub {
     const end = (e: PointerEvent): void => { if (from.delete(e.pointerId)) this.release(`p${e.pointerId}`); };
     addEventListener('pointerup', end);
     addEventListener('pointercancel', end);
+    // 画面から指が全部離れたのに残っているものがあれば、離したことにする
+    const none = (e: TouchEvent): void => { if (!e.touches.length) for (const id of [...from.keys()]) { from.delete(id); this.release(`p${id}`); } };
+    addEventListener('touchend', none);
+    addEventListener('touchcancel', none);
   }
 
   private paint(): void {
@@ -92,12 +123,20 @@ export class InputHub {
 
   /** 毎フレーム1回。ゲームパッドは自分で見に行く必要がある */
   poll(): void {
+    this.sweep();
     const pad = navigator.getGamepads?.().find((g) => g && g.connected);
-    if (!pad) return;
+    if (!pad) {
+      // 倒したまま接続が切れても、動き続けないようにする
+      for (const a of this.padPrev) this.release(`g${a}`);
+      this.padPrev.clear(); this.padY = 0; this.centered.clear();
+      return;
+    }
+    const axis = (i: number): number => { const v = pad.axes[i] ?? 0; if (Math.abs(v) < 0.3) this.centered.add(i); return this.centered.has(i) ? v : 0; };
+    const sx = axis(0), sy = axis(1);
     const now = new Set<Action>();
     const b = (i: number): boolean => !!pad.buttons[i]?.pressed;
-    if (b(14) || pad.axes[0] < -0.4) now.add('left');
-    if (b(15) || pad.axes[0] > 0.4) now.add('right');
+    if (b(14) || sx < -0.4) now.add('left');
+    if (b(15) || sx > 0.4) now.add('right');
     if (b(0)) now.add('jump');
     if (b(1) || b(2) || b(3) || b(5) || b(7)) now.add('flip');
     if (b(9)) now.add('pause');
@@ -108,7 +147,7 @@ export class InputHub {
       else if (!menu) this.press(`g${a}`, a);
       else if (a !== 'flip') this.onMenu(a === 'left' ? -1 : a === 'right' ? 1 : 0, 0, a === 'jump');
     }
-    const dy = b(12) || pad.axes[1] < -0.5 ? -1 : b(13) || pad.axes[1] > 0.5 ? 1 : 0;
+    const dy = b(12) || sy < -0.5 ? -1 : b(13) || sy > 0.5 ? 1 : 0;
     if (menu && dy && dy !== this.padY) this.onMenu(0, dy, false);
     this.padY = dy;
     for (const a of this.padPrev) if (!now.has(a)) this.release(`g${a}`);

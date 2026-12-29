@@ -57,7 +57,7 @@ export function slabMaterial(p: Palette, world: number): THREE.ShaderMaterial {
     defines: { WORLD: world },
     vertexShader: /* glsl */ `
       attribute vec2 aLocal; attribute vec3 aHalf;
-      varying vec2 vL; varying vec3 vH, vN, vW;
+      varying vec2 vL; varying vec3 vN, vW; flat varying vec3 vH;
       void main() {
         vL = aLocal; vH = aHalf;
         vec4 w = modelMatrix * vec4(position, 1.0);
@@ -67,7 +67,8 @@ export function slabMaterial(p: Palette, world: number): THREE.ShaderMaterial {
     fragmentShader: /* glsl */ `
       ${GLAZE_PARS}${TONE}
       uniform sampler2D uPattern; uniform vec3 uPick, uRim, uRimShade, uPool, uBody, uLine2; uniform vec4 uBird;
-      varying vec2 vL; varying vec3 vH, vN, vW;
+      /* 種は補間させない。GPUによっては誤差が乗り、乱数の形が横の列ごとに変わって横線になる */
+      varying vec2 vL; varying vec3 vN, vW; flat varying vec3 vH;
       float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
       vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
       /* 縁から流れ落ちた釉の長さ。大小のしずくを並べる */
