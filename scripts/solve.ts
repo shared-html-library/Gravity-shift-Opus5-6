@@ -15,8 +15,9 @@ const index = Number(arg) - 1, def = STAGES[index];
 /** 1回の判断が続く長さ(ステップ)。人の反応に近い粗さにする */
 const HOLD = 6;
 type Snap = Record<string, unknown>;
-const P_KEYS = ['x', 'y', 'vx', 'vy', 'gravity', 'grounded', 'canFlip', 'dead', 'goal', 'dashBoost', 'activeZone', 'inDash', 'coyote', 'jumpBuffer', 'flipBuffer'];
+const P_KEYS = ['x', 'y', 'vx', 'vy', 'gravity', 'grounded', 'canFlip', 'dead', 'goal', 'dashBoost', 'activeZone', 'inDash', 'coyote', 'jumpBuffer', 'flipBuffer', 'through'];
 const s = new Session(def, false);
+s.player.solid = true; // 公開版と同じ、動く足場に押し出される設定
 const p = s.player as unknown as Snap;
 const save = (): Snap => ({
   p: P_KEYS.map((k) => p[k]), plat: s.level.platforms.indexOf(s.player.platform!), steps: s.steps, cp: s.checkpoint, sh: [...s.shards], st: s.state,

@@ -112,6 +112,12 @@ export class PlayerSim {
   dashBoost = 0;
   /** 先行入力と猶予を使うか。軌道一致テストでは両方の設定を確かめる */
   assist: boolean;
+  /** 動く足場に押されたとき、突き抜けずに押し出されるか。false なら元の実装どおり */
+  solid: boolean;
+  /** このステップで、動く足場に押し出された */
+  pushed = false;
+  /** 壁との間に挟んできた足場。離れるまですり抜ける */
+  private through: Platform | null = null;
   events: SimEvent[] = [];
   platform: Platform | null = null;
   private activeZone: number | null = null;
@@ -120,7 +126,7 @@ export class PlayerSim {
   private jumpBuffer = 0;
   private flipBuffer = 0;
 
-  constructor(assist = true) { this.assist = assist; }
+  constructor(assist = true, solid = assist) { this.assist = assist; this.solid = solid; }
 
   spawn(x: number, y: number, gravity: 1 | -1 = 1): void {
     this.x = x; this.y = y; this.vx = 0; this.vy = 0;
@@ -128,7 +134,7 @@ export class PlayerSim {
     this.grounded = false; this.canFlip = true;
     this.dead = false; this.goal = false;
     this.dashBoost = 0; this.activeZone = null; this.inDash = false;
-    this.platform = null;
+    this.platform = this.through = null; this.pushed = false;
     this.coyote = this.jumpBuffer = this.flipBuffer = 0;
     this.events.length = 0;
   }
@@ -138,12 +144,19 @@ export class PlayerSim {
     this.events.length = 0;
     if (this.dead || this.goal) return;
     const wasGrounded = this.grounded;
+    this.pushed = false;
 
     // 0. 前のステップで乗っていた足場の移動量を先に足す
     if (this.grounded && this.platform) {
+      const x = this.x, y = this.y, on = this.platform;
       this.x += this.platform.vx * dt;
       this.y += this.platform.vy * dt;
+      // 運ばれた先に壁や天井があれば、めり込まずに手前で止まる
+      if (this.solid && on.move && level.platforms.some((q) => q !== on && this.hits(this.x, this.y, q))) { this.x = x; this.y = y; this.pushed = true; }
     }
+
+    if (this.through && !this.hits(this.x, this.y, this.through)) this.through = null;
+    if (this.solid) for (const p of level.platforms) if (p.move && p !== this.through) this.pushOut(p, dt, level);
 
     // 1. 入力
     if (this.dashBoost !== 0) {
@@ -201,6 +214,7 @@ export class PlayerSim {
     let nx = rawX;
     let ny = this.y;
     for (const p of level.platforms) {
+      if (p === this.through) continue;
       if (this.hits(nx, ny, p)) {
         if (this.vx > 0) { nx = p.left - HALF; this.vx = 0; }
         else if (this.vx < 0) { nx = p.right + HALF; this.vx = 0; }
@@ -209,6 +223,7 @@ export class PlayerSim {
     ny = this.y + this.vy * dt;
     this.platform = null;
     for (const p of level.platforms) {
+      if (p === this.through) continue;
       if (this.hits(nx, ny, p)) {
         const speed = Math.abs(this.vy);
         if (this.vy < 0) {
@@ -274,6 +289,26 @@ export class PlayerSim {
       this.dead = true;
       this.events.push({ type: 'die', cause: 'fall' });
     }
+  }
+
+  /**
+   * 足場のほうから食い込んできたときは、食い込んだ面へ押し出す。
+   * 元の実装は主人公の速度の向きだけで押し出す側を決めるので、反転した直後などに足場の反対側や端まで飛んでいた
+   */
+  private pushOut(p: Platform, dt: number, level: LevelSim): void {
+    if (!this.hits(this.x, this.y, p)) return;
+    const dx = p.vx * dt, dy = p.vy * dt;
+    const above = this.y - HALF >= p.top - dy - MARGIN, below = this.y + HALF <= p.bottom - dy + MARGIN;
+    const after = this.x - HALF >= p.right - dx - MARGIN, before = this.x + HALF <= p.left - dx + MARGIN;
+    let x = this.x, y = this.y;
+    if (above) y = p.top + HALF;
+    else if (below) y = p.bottom - HALF;
+    else if (after) x = p.right + HALF;
+    else if (before) x = p.left - HALF;
+    else return;
+    this.pushed = true;
+    if (level.platforms.some((q) => q !== p && this.hits(x, y, q))) { this.through = p; return; }
+    this.x = x; this.y = y;
   }
 
   private touch(side: 1 | -1, p: Platform, wasGrounded: boolean, speed: number): void {

@@ -35,9 +35,13 @@ function randomInputs(seed: number, steps: number): Input[] {
 }
 
 const seen = new Map<string, number>();
+let pushes = 0;
 
-/** 1ステップごとに全状態を厳密に比べる。最後まで進んだステップ数を返す */
-function compare(def: LevelDef, inputs: Input[], label: string, assist = false): number {
+/**
+ * 1ステップごとに全状態を厳密に比べる。最後まで進んだステップ数を返す。
+ * solid は公開版の設定で、動く足場に押されたときだけ元と違う(元は反対側へ飛ぶ)。そこまでの一致を確かめて止める
+ */
+function compare(def: LevelDef, inputs: Input[], label: string, assist = false, solid = false): number {
   StageData[1] = def;
   const scene = new THREE.Scene();
   const oLevel = new OriginalLevel(scene);
@@ -45,7 +49,7 @@ function compare(def: LevelDef, inputs: Input[], label: string, assist = false):
   const o = new OriginalPlayer(scene);
   o.spawn(def.start.x, def.start.y);
   const level = new LevelSim(def);
-  const p = new PlayerSim(assist);
+  const p = new PlayerSim(assist, solid);
   p.spawn(def.start.x, def.start.y);
   let i = 0;
   for (; i < inputs.length; i++) {
@@ -58,6 +62,7 @@ function compare(def: LevelDef, inputs: Input[], label: string, assist = false):
     o.update(STEP, adapter, oLevel, null, null, null);
     level.step(STEP);
     p.step(STEP, input, level);
+    if (p.pushed) { pushes++; break; }
     for (const e of p.events) seen.set(e.type, (seen.get(e.type) ?? 0) + 1);
     const actual = [p.x, p.y, p.vx, p.vy, p.gravity, p.grounded, p.canFlip, p.dashBoost, p.dead, p.goal];
     const expected = [o.mesh.position.x, o.mesh.position.y, o.velocity.x, o.velocity.y,
@@ -112,6 +117,14 @@ test('無作為なステージ: 軌道が完全に一致する', () => {
   for (const type of ['jump', 'flip', 'zoneflip', 'dash', 'land', 'die', 'goal', 'bonk']) {
     assert.ok((seen.get(type) ?? 0) >= 20, `${type} がほとんど起きていない: ${seen.get(type)}`);
   }
+});
+
+test('公開版の設定: 動く足場に押されるまでは、軌道が完全に一致する', () => {
+  let steps = 0; pushes = 0;
+  ORIGINAL_STAGES.forEach((def, s) => { for (let seed = 1; seed <= 200; seed++) steps += compare(def, randomInputs(seed * 7 + s, 1500), `元ステージ${s + 1} 種${seed}`, false, true); });
+  for (let seed = 1; seed <= 700; seed++) steps += compare(randomLevel(seed), randomInputs(seed + 9999, 900), `無作為${seed}`, false, true);
+  assert.ok(steps > 50000, `比較したステップが少なすぎる: ${steps}`);
+  assert.ok(pushes >= 5, `押された例が少なすぎる: ${pushes}`);
 });
 
 test('補助あり: 元の実装で効く入力だけなら、軌道は完全に一致する', () => {
