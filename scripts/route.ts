@@ -37,6 +37,7 @@ for (const a of acts) {
   if (state !== 'play') break;
 }
 const r = await page.evaluate(() => { const s = (window as any).__game.session; return { 秒: +s.seconds.toFixed(1), 欠片: s.shards.filter(Boolean).length, ミス: s.misses }; });
+if (flag('cover') !== undefined) console.log(stage, size, JSON.stringify(await page.evaluate(() => (window as any).__veil.tally)));
 console.log(`${stage} ${size}${touch ? ' 指' : ' キー'}: ${state === 'clear' ? 'クリア' : `失敗 x=${x.toFixed(1)} ${state}`}`, JSON.stringify(r), `移動と同時に押した回数${two}`, errors.length ? errors : '');
 await browser.close();
 process.exit(state === 'clear' ? 0 : 1);

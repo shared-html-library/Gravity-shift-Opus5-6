@@ -13,6 +13,8 @@ export class CameraRig {
   lift = 0;
   /** 横持ちの指操作。先の足場がボタンの裏に来ないよう、少し引いて上下の揺れも抑える */
   wide = false;
+  /** この先でいちばん低い足場の面。横持ちでは、ここがボタンより上に見えるまで下げる */
+  floor = Infinity;
   /** 揺れと寄り引きを控える設定 */
   calm = false;
 
@@ -38,7 +40,8 @@ export class CameraRig {
     const want = this.ahead * p.facing + fast * Math.sign(p.vx);
     this.look += (want - this.look) * (1 - Math.exp(-dt * (fast > 0.3 ? 5 : 2.2)));
     this.x += (p.x + this.look - this.x) * (1 - Math.exp(-dt * 11));
-    this.y += (this.yFor(p.y, p.g) - this.y) * (1 - Math.exp(-dt * 3.6));
+    const top = this.wide && p.g === 1 ? this.floor + (0.17 + this.lift) * this.viewHeight : Infinity;
+    this.y += (Math.min(this.yFor(p.y, p.g), top) - this.y) * (1 - Math.exp(-dt * 3.6));
     this.h += (this.viewHeight - this.h) * (1 - Math.exp(-dt * 4));
     this.apply(dt, this.lift);
   }

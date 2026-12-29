@@ -127,7 +127,7 @@ def build():
         for _ in range(40):
             m = (lo + hi) / 2
             lo, hi = (m, hi) if body_sdf((c0 + d * m)[None, :])[0] < 0 else (lo, m)
-        q = c0 + d * (lo + 0.004)
+        q = c0 + d * (lo + 0.012)
         if i == seg // 2:
             back = q + d * 0.012
         for j in range(ring):

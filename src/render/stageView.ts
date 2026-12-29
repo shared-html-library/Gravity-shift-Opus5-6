@@ -403,7 +403,7 @@ export class StageView {
     this.balls.forEach((b, i) => { b.rotation.z = t * (i % 2 ? 0.9 : -0.9); });
     (this.def.zones ?? []).forEach((z, i) => {
       const m = this.zones[i];
-      if (z.type === 'gravity') m.uniforms.uDir.value = bird.gravity;
+      if (z.type === 'gravity') m.uniforms.uDir.value = Math.abs(z.y) > 4 ? -Math.sign(z.y) : bird.gravity;
       m.uniforms.uHit.value *= Math.exp(-dt * 4);
     });
     for (const b of this.bells) {

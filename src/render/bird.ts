@@ -95,7 +95,7 @@ export class BirdModel {
     mesh.material = new THREE.ShaderMaterial({ ...opts, fragmentShader: FRAG, defines: { BAKED: '' } });
     mesh.frustumCulled = false;
     const line = new THREE.SkinnedMesh(mesh.geometry, new THREE.ShaderMaterial({
-      ...opts, defines: { OUTLINE: '' }, side: THREE.BackSide,
+      ...opts, defines: { OUTLINE: '' }, side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 6,
       fragmentShader: 'uniform float uSoft; void main(){ gl_FragColor = vec4(mix(vec3(0.055, 0.085, 0.20), vec3(0.23, 0.30, 0.50), uSoft), 1.0); }',
     }));
     line.bind(mesh.skeleton, mesh.bindMatrix);

@@ -283,7 +283,10 @@ export class Game {
       const a = this.rig.camera.aspect, wide = a > 1, h = wide ? 8.2 : 15.5;
       this.rig.frame(dt, { x: s.def.goal.x + (wide ? h * a * 0.17 : 0), y: s.def.goal.y + (wide ? 0.5 * p.gravity : -3.6 + (p.gravity === 1 ? 0 : -1.5)), height: h }, 2.6);
     }
-    else if (s.state === 'play') this.rig.follow(dt, { x, y, vx: p.vx, g: p.gravity, facing: this.anim.facing });
+    else if (s.state === 'play') {
+      this.rig.floor = this.rig.wide ? s.level.platforms.reduce((m, q) => { const t = q.y + q.h / 2; return q.x + q.w / 2 > x && q.x - q.w / 2 < x + 15 && t < y && t > -7 ? Math.min(m, t) : m; }, Infinity) : Infinity;
+      this.rig.follow(dt, { x, y, vx: p.vx, g: p.gravity, facing: this.anim.facing });
+    }
     else this.rig.follow(dt, { x, y: THREE.MathUtils.clamp(y, -7, 7), vx: 0, g: p.gravity, facing: this.anim.facing });
 
     view.update(dt, this.clock, s.level, alpha, STEP, { x, y, vx: p.vx, gravity: p.gravity, visible: s.state === 'play' }, this.rig.camera.position);

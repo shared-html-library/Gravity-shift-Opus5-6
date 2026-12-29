@@ -8,12 +8,14 @@ import { loadSave, writeSave } from './app/save.ts';
 import { Ui, type Command } from './app/ui.ts';
 import { Wipe } from './app/wipe.ts';
 import { STAGES } from './core/stages.ts';
+import { Veil } from './app/veil.ts';
 
 const q = new URLSearchParams(location.search), test = q.has('test');
 const save = loadSave(), sound = new Sound(), quality = new Quality();
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!, root = document.querySelector<HTMLElement>('#ui')!;
 const game = new Game(canvas), input = new InputHub(), ui = new Ui(root, save), wipe = new Wipe(document.body);
 const fill = document.querySelector<SVGRectElement>('#boot .fill')!;
+const veil = new Veil(root);
 sound.volumes = { music: save.music, sfx: save.sfx };
 
 const fit = (): void => {
@@ -23,6 +25,7 @@ const fit = (): void => {
   game.rig.wide = input.device === 'touch' && w > h;
   game.resize(w, h, test ? 1 : quality.ratio);
   // 大きさを変えると描いた絵が消えるので、その場で描き直す
+  veil.measure();
   if (game.session) game.draw(0, 1);
 };
 quality.onChange = (_, level) => { game.fx.density = [1, 1, 0.9, 0.75, 0.55, 0.4][level]; fit(); };
@@ -36,7 +39,7 @@ function play(i: number): void {
   game.paused = false;
   sound.play(STAGES[i].world); sound.reset();
   ui.enterStage(i, input.device);
-  ui.show('play');
+  ui.show('play'); veil.measure();
   input.reset(); input.enabled = true;
 }
 function toMenu(screen: 'title' | 'shelf'): void {
@@ -108,7 +111,10 @@ game.onFrame = (dt) => {
   const p = game.session.player;
   if (ui.screen === 'play') {
     ui.flipReady(p.canFlip);
-    ui.hints(game.stage, p.x, p.y, (x, y) => { v.set(x, y, 0).project(game.rig.camera); return [(v.x + 1) / 2 * canvas.clientWidth, (1 - v.y) / 2 * canvas.clientHeight]; });
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    const at = (x: number, y: number): [number, number] => { v.set(x, y, 0).project(game.rig.camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
+    ui.hints(game.stage, p.x, p.y, at);
+    veil.update(game.session, at);
     if (p.grounded && !p.dead) { walked += Math.abs(p.vx) * dt; if (walked > 1.15) { walked = 0; sound.step(); } }
   }
 };
@@ -126,7 +132,7 @@ document.querySelector('#boot')!.classList.add('done');
 
 if (test) {
   // 検証用: 時間を外から進める
-  Object.assign(window, { __game: game, __ui: ui, __sound: sound, __advance: (n: number) => { for (let i = 0; i < n; i++) { input.poll(); game.step(input.take()); game.draw(1 / 60, 1); } } });
+  Object.assign(window, { __game: game, __ui: ui, __veil: veil, __sound: sound, __advance: (n: number) => { for (let i = 0; i < n; i++) { input.poll(); game.step(input.take()); game.draw(1 / 60, 1); } } });
   game.draw(1 / 60, 1);
 } else {
   let last = performance.now();
