@@ -39,6 +39,8 @@ export interface Pose {
   x: number; y: number; vx: number; vy: number; gravity: 1 | -1; grounded: boolean; canFlip: boolean; dash: number;
   /** 左右の入力。-1, 0, 1 */
   want: number;
+  /** 奥行き。門の台座に上がるときだけ使う */
+  z?: number;
 }
 
 export function poseOf(p: PlayerSim, want: number): Pose {
@@ -203,7 +205,9 @@ export class BirdAnimator {
       // 笛を吹いて体を丸め、翼を開いて返る
       const k = 1 - THREE.MathUtils.smoothstep(this.flipT, 0.16, 0.30);
       const m = (key: Key, v: number): void => { o[key] += (v - o[key]) * k; };
-      m('pitch', 0.05); m('neck', 0.24); m('headPitch', 0.24); m('open', 1.0); m('lift', 0.75); m('fan', 0.9); m('spread', 0); m('tailFan', 0.95);
+      // 翼は回り始めてから遅れて開く
+      const w = THREE.MathUtils.smoothstep(this.flipT, 0.05, 0.17);
+      m('pitch', 0.05); m('neck', 0.24); m('headPitch', 0.24); m('open', 0.22 + 0.78 * w); m('lift', 0.10 + 0.65 * w); m('fan', 0.25 + 0.65 * w); m('spread', 0); m('tailFan', 0.95);
       m('lx', 0.05); m('ly', 0.13); m('rx', 0.0); m('ry', 0.13); m('jaw', 0.9); m('footPitch', -0.4); m('stretch', -0.05);
     }
     if (p.grounded && this.landT < 0.17) {
@@ -216,7 +220,7 @@ export class BirdAnimator {
     // ---- ばねを通して骨へ ----
     const v = {} as Record<Key, number>;
     for (const k of Object.keys(POSE) as Key[]) v[k] = s[k].to(o[k], dt);
-    if (this.hold > 0) { this.hold -= dt; if (this.hold <= 0) { this.roll.v = -this.facing * 11; s.stretch.v += 4.5; } } else { this.roll.to(this.rollTo, dt); this.yaw.to(this.yawTarget(), dt); }
+    if (this.hold > 0) { this.hold -= dt; if (this.hold <= 0) { this.roll.v = -this.facing * 7; s.stretch.v += 4.5; } } else { this.roll.to(this.rollTo, dt); this.yaw.to(this.yawTarget(), dt); }
     this.apply(p, v, dt);
   }
 
@@ -282,7 +286,7 @@ export class BirdAnimator {
     // 伸び縮みは体積を保ち、接地中は足元を軸にする
     const k = THREE.MathUtils.clamp(1 + v.stretch, 0.62, 1.38), w = 1 / Math.sqrt(k);
     const pivot = p.grounded ? GROUND * (1 - k) * p.gravity : 0;
-    this.root.position.set(p.x, p.y + pivot, 0);
+    this.root.position.set(p.x, p.y + pivot, p.z ?? 0);
     g.rotation.set(0, this.yaw.x, this.roll.x, 'ZYX');
     g.scale.set(w, k, w);
 

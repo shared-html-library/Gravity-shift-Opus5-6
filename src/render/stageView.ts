@@ -10,6 +10,9 @@ const GLOW_VERT = 'varying vec2 vUv; varying vec2 vP; uniform vec2 uSize; void m
 
 interface Bell { group: THREE.Group; bell: THREE.Object3D; strip: THREE.Object3D; mat: THREE.ShaderMaterial; lit: boolean; a: number; v: number; x: number; y: number; g: number }
 
+/** 門の台座の上面の高さと、主人公が立つ奥行き(輪の手前) */
+export const PEDESTAL = 0.41, PEDESTAL_Z = -0.32;
+
 export class StageView {
   readonly group = new THREE.Group();
   readonly slabMat: THREE.ShaderMaterial;
@@ -138,7 +141,9 @@ export class StageView {
   private hazards(): void {
     const red = '#a3160f', clay = '#ffe9d6', tip = '#ff7a48';
     const still: THREE.BufferGeometry[] = [];
-    const mat = propMaterial(0.8, 'c += vC * 0.16;');
+    const mat = propMaterial(1, `c *= mix(0.80, 1.16, smoothstep(-0.2, 0.6, sin(vW.x * 7.0 + vW.y * 3.0) * 0.5 + n.y * 0.4)); c += vC * 0.14;
+      /* 辰砂の釉。流れた面に、細く鋭い光が走る */
+      vec3 q = normalize(n + 0.42 * vec3(sin(vW.x * 8.0 + vW.y * 2.0), sin(vW.y * 6.0 - vW.x * 3.0), 0.0)); float sp = pow(max(0.0, dot(q, normalize(vec3(-0.42, 0.50, 0.76)))), 60.0); c += vec3(1.0, 0.86, 0.78) * smoothstep(0.35, 0.75, sp) * 0.55;`);
     (this.def.hazards ?? []).forEach((h, i) => {
       if (h.look === 'flame') { this.flame(h, i); return; }
       if (h.look === 'ball') {
@@ -174,11 +179,20 @@ export class StageView {
         float ns(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
         void main(){
           float y = vP.y, t = uTime * 9.0 + uSeed;
-          float wob = (ns(vec2(y * 1.3 - t * 0.55, uSeed)) - 0.5) * 0.36 + (ns(vec2(y * 3.7 - t, uSeed + 5.0)) - 0.5) * 0.20;
+          float wob = ((ns(vec2(y * 1.1 - t * 0.55, uSeed)) - 0.5) * 0.16 + (ns(vec2(y * 2.3 - t * 0.8, uSeed + 5.0)) - 0.5) * 0.06) * smoothstep(0.0, 0.9, uSize.y * 0.5 - abs(y));
           float x = abs(vP.x + wob * uOn);
-          float wd = 0.46 * uOn * (0.80 + 0.36 * ns(vec2(y * 2.3 - t * 0.9, 9.0)));
-          float outer = 1.0 - smoothstep(wd - 0.05, wd, x), mid = 1.0 - smoothstep(wd * 0.66 - 0.04, wd * 0.66, x), core = 1.0 - smoothstep(wd * 0.30 - 0.04, wd * 0.30, x);
+          /* 口金の幅から吹き出し、途中でふくらむ */
+          float wd = 0.50 * uOn * (0.78 + 0.34 * ns(vec2(y * 1.7 - t * 0.9, 9.0))) * mix(0.50, 1.0, smoothstep(0.0, 0.75, uSize.y * 0.5 - abs(y)));
+          float outer = 1.0 - smoothstep(wd - 0.05, wd, x), 
+            sx = vP.x + wob, side = step(0.0, sx) * 17.0,
+            /* 内側の炎は、左右で別々に、しずくの形で駆け上がる */
+            w2 = wd * (0.44 + 0.46 * ns(vec2(y * 1.9 - t * 1.25, side + uSeed))), w3 = wd * max(0.0, 0.72 * ns(vec2(y * 1.4 - t * 1.6, side + 31.0 + uSeed)) - 0.06),
+            mid = 1.0 - smoothstep(w2 - 0.05, w2, x), core = 1.0 - smoothstep(w3 - 0.05, w3, x);
+          /* 外側の縁は、舌のように細かく割れる */
+          outer *= 1.0 - smoothstep(0.55, 0.80, ns(vec2(x * 7.0 + side, y * 2.2 - t * 1.4))) * smoothstep(wd * 0.62, wd, x);
           vec3 c = mix(vec3(0.74, 0.055, 0.02), vec3(1.0, 0.27, 0.04), mid); c = mix(c, vec3(1.0, 0.86, 0.52), core);
+          /* 芯のまわりを、細い筋が駆け上がる */
+          float lick = ns(vec2(vP.x * 9.0 + wob * 6.0, y * 1.5 - t * 1.3)); c = mix(c, c * vec3(0.86, 0.52, 0.42), smoothstep(0.52, 0.85, lick) * (1.0 - core) * 0.75);
           float a = outer;
           /* 休んでいる間も、上下の口に種火が残る。点く直前には舌を伸ばして知らせる */
           float fromEnd = uSize.y * 0.5 - abs(y), len = mix(0.42, 1.25, uWarn) * (0.80 + 0.35 * ns(vec2(uTime * 7.0, uSeed + step(0.0, y) * 7.0)));
@@ -194,7 +208,9 @@ export class StageView {
           c = mix(c, vec3(0.86, 0.22, 0.10), idle * (1.0 - a)); a = max(a, idle);
           /* 危ない幅の全体を、淡い熱気の柱で見せる */
           float hot = (1.0 - smoothstep(0.30, 0.36, abs(vP.x + 0.03 * sin(y * 5.0 - uTime * 4.0)))) * (0.22 + 0.22 * uWarn * (0.6 + 0.4 * sin(uTime * 26.0))) * (1.0 - uOn);
-          float rail = (1.0 - smoothstep(0.018, 0.045, abs(abs(vP.x + 0.03 * sin(y * 5.0 - uTime * 4.0)) - 0.33))) * (0.75 + 0.25 * uWarn) * (1.0 - uOn); hot = max(hot, rail);
+          float rail = (1.0 - smoothstep(0.018, 0.045, abs(abs(vP.x + 0.03 * sin(y * 5.0 - uTime * 4.0)) - 0.33))) * (0.38 + 0.62 * uWarn * step(0.0, sin(uTime * 26.0))) * (1.0 - uOn); hot = max(hot, rail);
+          /* 点いている間は、まわりの空気と床を橙に照らす */
+          float nearEnd = exp(-(uSize.y * 0.5 - abs(y)) * 1.6), halo = exp(-max(0.0, x - wd) * mix(6.0, 2.6, nearEnd)) * (0.34 + 0.22 * nearEnd) * uOn * smoothstep(1.1, 0.75, abs(vP.x)); hot = max(hot, halo);
           c = mix(vec3(0.98, 0.42, 0.20), c, a / max(1e-3, a + hot * (1.0 - a))); a = a + hot * (1.0 - a);
           if (a < 0.01) discard; gl_FragColor = vec4(c, a);
           #include <colorspace_fragment>

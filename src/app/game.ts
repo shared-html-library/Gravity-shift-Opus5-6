@@ -11,7 +11,7 @@ import { Fx } from '../render/fx.ts';
 import { light, loadTexture, texturesReady } from '../render/glaze.ts';
 import { MEANING, PALETTES } from '../render/palette.ts';
 import { sway } from '../render/props.ts';
-import { StageView } from '../render/stageView.ts';
+import { PEDESTAL, PEDESTAL_Z, StageView } from '../render/stageView.ts';
 
 export type Scene = 'title' | 'play' | 'clear';
 
@@ -132,7 +132,7 @@ export class Game {
 
   private react(e: SessionEvent): void {
     const p = this.session.player, g = p.gravity, fx = this.fx, pal = PALETTES[this.session.def.world];
-    const dust = pal.rim;
+    const dust = pal.rimShade;
     if (!('index' in e) && e.type !== 'respawn') this.anim.on(e);
     switch (e.type) {
       case 'jump': fx.puff(p.x, p.y - 0.5 * g, 6, 0, g, dust, 0.8); break;
@@ -252,8 +252,9 @@ export class Game {
       this.clearT += dt;
       const goal = s.def.goal, g = p.gravity, k = Math.min(1, this.clearT / 0.42), e = k * (2 - k);
       pose.x = x + (goal.x - x) * e;
-      pose.y = y + ((g === 1 ? goal.y - goal.height / 2 : goal.y + goal.height / 2) + 0.5 * g - y) * k * k;
+      pose.y = y + ((g === 1 ? goal.y - goal.height / 2 : goal.y + goal.height / 2) + (0.5 + PEDESTAL) * g - y) * k * k;
       pose.vx = k < 1 ? 8 * Math.sign(goal.x - x) * (1 - k * 0.6) : 0; pose.vy = 0; pose.grounded = true; pose.want = k < 1 ? Math.sign(goal.x - x) : 0; pose.dash = 0;
+      pose.z = PEDESTAL_Z * k;
       if (k >= 1) this.anim.setMode('cheer');
     }
     if (s.state !== 'dead') this.anim.update(dt, pose);
