@@ -41,7 +41,8 @@ h2 { margin: 0 0 14px; font-weight: 400; font-size: 28px; line-height: 1.25; let
 
 /* 遊んでいる間 */
 #hud { padding-top: calc(14px + var(--st)); z-index: 3; }
-.count { display: flex; gap: 2px; align-items: center; color: var(--ink-deep); }
+.count { display: flex; gap: 2px; align-items: center; color: var(--quiet); }
+#count { width: max-content; height: 52px; padding: 0 14px; border-radius: 26px; background: var(--china); box-shadow: inset 0 0 0 3px var(--ink), 0 4px 0 rgb(21 43 102 / .22); }
 .count .shard { width: 34px; height: 34px; transition: transform .35s cubic-bezier(.3, 1.8, .5, 1); }
 .count .pop { transform: scale(1.5) rotate(-14deg); }
 .round { width: 52px; height: 52px; border-radius: 50%; background: var(--china); color: var(--ink); display: grid; place-items: center; box-shadow: inset 0 0 0 3px var(--ink), 0 4px 0 rgb(21 43 102 / .22); }

@@ -69,3 +69,13 @@
 - 陶磁器や金継ぎを題材にした小規模作品は既にある: [Kintsugi](https://maya999.itch.io/kintsugi)(陶磁器の世界で体の部品を集める)、[Sugi: On A Roll](https://baradoros.itch.io/sugi-on-a-roll)(陶器のキャラが転がる)、[Kintsugi Duel](https://binding-bench.itch.io/kintsugi-duel)(格闘)。説明文では、鳥の主人公も重力反転もない。画像は未比較。題材の共通は避けられないが、**体の部品集め、転がる移動、人型の陶器人形は使わない**。
 - 避ける表現: 器に顔を付けたキャラクター(Cuphead、美女と野獣のポット)、筆の尾で描く動物(大神)。
 - 特許: 重力反転で見つかったのは [US20210146245A1](https://patents.google.com/patent/US20210146245A1/en)。請求項1は端末の動き・傾きのセンサーが要件で、本作はセンサーを使わない。1991年のMetal Stormに、ボタンで床と天井を入れ替える先例がある([Wikipedia](https://en.wikipedia.org/wiki/Metal_Storm_(video_game)))。網羅的な調査ではない。
+
+## 6. 制作中に足した調査(2026-12-29)
+
+- **キャラクター**: 黒塗りで見分ける、支配的な形を1つ決める、主人公に画面で最大の明暗差を与える([Unity](https://unity.com/blog/design-recognizable-video-game-characters))。
+- **背景**: 乗れる縁を最も明るくし、背景は明度差と彩度を落とす([bugnet](https://bugnet.io/blog/readable-game-art-why-clarity-beats-detail)、[Game Developer](https://gamedeveloper.com/design/how-to-reduce-visual-confusion-in-your-game))。
+- **カメラ**: 進む先を見せ、上下は落ち着かせる([Scroll Back](https://www.gamedeveloper.com/design/scroll-back-the-theory-and-practice-of-cameras-in-side-scrollers))。
+- **指の操作**: よく使うボタンは親指の近く、押した見た目の反応、安全領域([Apple HIG](https://developer.apple.com/design/human-interface-guidelines/game-controls.md))。押せる大きさは最低44pt([同](https://developer.apple.com/documentation/metal/adapting-your-game-interface-for-smaller-screens.md))。本作は78〜92px。
+- **UIの文字**: 小さな文字は背景との差4.5:1以上([Unity](https://unity.com/blog/video-game-accessibility-basics))。読むのに高い読解力を要らなくする([XAG 101](https://learn.microsoft.com/gaming/accessibility/guidelines))。
+- **配置**: 安全な場所で仕組みに出会わせてから使わせる([Suzy Cube](https://gamedeveloper.com/design/lessons-from-suzy-cube-level-design-breakdown))。失敗を取り返せる刻みで難しくする([DEV](https://dev.to/gamh5games/designing-difficulty-curves-that-work-in-browser-platformer-games-id8))。
+- **音**: 先読みで予約する([web.dev](https://web.dev/articles/audio-scheduling))。鐘や陶器は、減衰する正弦波の束で作れる([Sound on Sound](https://www.soundonsound.com/techniques/synthesizing-bells))。

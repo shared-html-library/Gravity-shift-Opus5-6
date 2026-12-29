@@ -106,7 +106,7 @@ export function slabMaterial(p: Palette, world: number): THREE.ShaderMaterial {
         n = normalize(n - vec3(normalize(g + 1e-4), 0.0) * round_ * rim * 0.85 * front);
         /* 胴 */
         vec2 uv = vL / 2.5 + vec2(s * 0.37, s * 0.71);
-        float pat = dot(texture2D(uPattern, uv).rgb, uPick);
+        float pat = smoothstep(0.24, 0.80, dot(texture2D(uPattern, uv).rgb, uPick));
         float wash = 0.72 + 0.28 * sin(vL.x * 1.1 + s * 5.0) * sin(vL.y * 1.7 + s);
         vec3 body = mix(uBody, uLine2, pat * wash * front);
         #if WORLD == 3

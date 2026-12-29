@@ -1,6 +1,6 @@
 // 音は全部その場で作る。陶器=減衰する共振の重ね合わせ、笛=倍音の少ない波と息の雑音。
 const SR = 44100;
-type Ctx = AudioContext;
+type Ctx = BaseAudioContext & { resume?: () => Promise<void>; suspend?: (at: number) => Promise<void> };
 
 const rnd = (() => { let s = 1234567; return (): number => { s = (s * 16807) % 2147483647; return s / 1073741823.5 - 1; }; })();
 
@@ -64,12 +64,20 @@ export class Sound {
 
   /** 最初の操作で呼ぶ。スマホでは、これより前に音を出せない */
   unlock(): void {
+    if (!('AudioContext' in window)) return; // 音の機能がない環境でも、無音で遊べる
     if (!this.ctx) this.build();
-    if (this.ctx!.state !== 'running') void this.ctx!.resume();
+    if (this.ctx!.state !== 'running') void this.ctx!.resume?.();
   }
 
   private build(): void {
-    const c = this.ctx = new AudioContext({ latencyHint: 'interactive' });
+    this.wire(new AudioContext({ latencyHint: 'interactive' }));
+    this.timer = window.setInterval(() => this.schedule(), 25);
+    if (this.world) this.play(this.world);
+  }
+
+  /** 音の経路を組む。検証では、録り出し用の OfflineAudioContext を渡す */
+  wire(c: Ctx): void {
+    this.ctx = c;
     const limit = c.createDynamicsCompressor();
     limit.threshold.value = -9; limit.knee.value = 8; limit.ratio.value = 8; limit.attack.value = 0.002; limit.release.value = 0.16;
     this.master = c.createGain(); this.master.gain.value = 0.85;
@@ -95,8 +103,6 @@ export class Sound {
     };
     this.flute = c.createPeriodicWave(new Float32Array(6), new Float32Array([0, 1, 0.10, 0.075, 0.015, 0.012]));
     this.setVolumes(this.volumes);
-    this.timer = window.setInterval(() => this.schedule(), 25);
-    if (this.world) this.play(this.world);
   }
 
   setVolumes(v: Volumes): void {
@@ -105,8 +111,8 @@ export class Sound {
     this.music.gain.setTargetAtTime(v.music ** 1.6 * 0.62, this.ctx.currentTime, 0.04);
     this.sfx.gain.setTargetAtTime(v.sfx ** 1.6, this.ctx.currentTime, 0.04);
   }
-  suspend(): void { void this.ctx?.suspend(); }
-  resume(): void { if (this.ctx) void this.ctx.resume(); }
+  suspend(): void { void this.ctx?.suspend?.(0); }
+  resume(): void { void this.ctx?.resume?.(); }
 
   private hit(name: keyof Sound['buf'], f: number, gain: number, o: { at?: number; out?: AudioNode; wet?: number; pan?: number } = {}): void {
     const c = this.ctx; if (!c) return;
@@ -146,8 +152,8 @@ export class Sound {
 
   // ---- 効果音 ----
   private scale(i: number): number { return hz(({ 1: ['D5', 'E5', 'F#5', 'A5', 'B5', 'D6'], 2: ['E5', 'G5', 'A5', 'B5', 'D6', 'E6'], 3: ['C5', 'E5', 'G5', 'A5', 'C6', 'E6'] } as Record<number, string[]>)[this.world || 1][i]); }
-  step(): void { this.stepAlt ^= 1; this.hit('tap', (this.stepAlt ? 1180 : 1040) * (0.97 + Math.random() * 0.06), 0.085); }
-  jump(): void { this.blow(this.scale(0) * 0.75, this.scale(3) * 0.75, 0.13, 0.17, { glide: 0.08 }); this.hit('tap', 700, 0.12); }
+  step(): void { this.stepAlt ^= 1; this.hit('tap', (this.stepAlt ? 1180 : 1040) * (0.97 + Math.random() * 0.06), 0.15); }
+  jump(): void { this.blow(this.scale(0) * 0.75, this.scale(3) * 0.75, 0.13, 0.30, { glide: 0.08 }); this.hit('tap', 700, 0.2); }
   flip(g: number): void {
     this.flipped = g === -1;
     if (this.ctx) this.tone.frequency.setTargetAtTime(this.flipped ? 2600 : 9000, this.ctx.currentTime, 0.12);
@@ -156,7 +162,7 @@ export class Sound {
     this.hit('bowl', b / 2, 0.20, { wet: 0.5 });
     this.whoosh(g === -1 ? 400 : 2400, g === -1 ? 2600 : 420, 0.28, 0.20);
   }
-  land(speed: number): void { const k = Math.min(1, speed / 20); this.hit('clink', 520 + 180 * (1 - k), 0.10 + 0.20 * k); this.hit('udu', 440, 0.10 + 0.25 * k); }
+  land(speed: number): void { const k = Math.min(1, speed / 20); this.hit('clink', 520 + 180 * (1 - k), 0.16 + 0.26 * k); this.hit('udu', 440, 0.10 + 0.25 * k); }
   dash(): void { this.whoosh(500, 3600, 0.38, 0.42); this.blow(this.scale(2), this.scale(5), 0.22, 0.16, { glide: 0.16 }); }
   die(): void { for (let i = 0; i < 9; i++) this.hit('shard', 620 + Math.random() * 1500, 0.32 * (1 - i * 0.07), { at: this.ctx ? this.ctx.currentTime + i * i * 0.0045 : 0, wet: 0.25, pan: Math.random() - 0.5 }); this.blow(560, 300, 0.24, 0.14); }
   mend(): void { [0, 2, 3, 5].forEach((n, i) => this.hit('pluck', this.scale(n) * 2, 0.10 + i * 0.02, { at: this.ctx ? this.ctx.currentTime + i * 0.045 : 0, wet: 0.35 })); }
@@ -167,7 +173,7 @@ export class Sound {
     const t = c.currentTime + 0.05;
     [[0, 0, 0.18], [2, 0.18, 0.18], [3, 0.36, 0.18], [5, 0.54, 0.75]].forEach(([n, at, d]) => { this.blow(this.scale(n), this.scale(n), d, 0.24, { at: t + at, wet: 0.5, vib: d > 0.5 ? 0.012 : 0 }); this.hit('bowl', this.scale(n) / 2, 0.16, { at: t + at, wet: 0.4 }); });
   }
-  ui(kind: 'move' | 'ok' | 'back'): void { this.hit(kind === 'move' ? 'tap' : 'clink', kind === 'ok' ? 990 : kind === 'back' ? 560 : 1250, kind === 'move' ? 0.09 : 0.16, { wet: 0.12 }); }
+  ui(kind: 'move' | 'ok' | 'back'): void { this.hit(kind === 'move' ? 'tap' : 'clink', kind === 'ok' ? 990 : kind === 'back' ? 560 : 1250, kind === 'move' ? 0.2 : 0.34, { wet: 0.12 }); }
 
   // ---- 曲 ----
   play(world: number): void {
@@ -193,16 +199,16 @@ export class Sound {
   }
   private writeBar(s: Song, t: number): void {
     const beat = 60 / s.bpm, ch = s.chords[this.bar], out = this.music, up = this.flipped ? 2 : 1;
-    this.hit('bowl', hz(ch[0]), 0.34, { at: t, out }); 
-    if (this.bar % 2) this.hit('bowl', hz(ch[0]) * 1.5, 0.12, { at: t + beat * (s.beats - 1), out });
+    this.hit('bowl', hz(ch[0]), 0.19, { at: t, out });
+    if (this.bar % 2) this.hit('bowl', hz(ch[0]) * 1.5, 0.08, { at: t + beat * (s.beats - 1), out });
     // 同じ形を繰り返すが、強弱と抜けを毎回少し変える
     s.pluck.forEach((k, i) => {
       if (i && Math.random() < 0.10) return;
       const f = hz(ch[k || (i ? 1 : 3)]) * up;
-      this.hit('pluck', f, (i % 2 ? 0.13 : 0.18) * (0.85 + Math.random() * 0.3), { at: t + i * beat / 2 + Math.random() * 0.006, out, pan: (k - 1.5) * 0.25 });
+      this.hit('pluck', f, (i % 2 ? 0.20 : 0.27) * (0.85 + Math.random() * 0.3), { at: t + i * beat / 2 + Math.random() * 0.006, out, pan: (k - 1.5) * 0.25 });
     });
     if (s.drum && (this.pass > 0 || this.bar >= 4)) {
-      const d = s.drum, u = (b: number, g: number, f = 440): void => this.hit('udu', f, g * d, { at: t + b * beat, out });
+      const d = s.drum, u = (b: number, g: number, f = 440): void => this.hit('udu', f, g * d * 0.7, { at: t + b * beat, out });
       const h = (b: number, g: number): void => this.hit('tap', 2300, g * d, { at: t + b * beat, out, pan: 0.3 });
       if (s.beats === 4) { u(0, 0.5); u(1.5, 0.28, 560); u(2, 0.42); u(3.5, 0.22, 640); [0.5, 1, 2.5, 3].forEach((b) => h(b, 0.12)); if (d === 1) { u(2.75, 0.24, 700); h(1.75, 0.08); h(3.75, 0.08); } } else { u(0, 0.5); u(2, 0.25, 600); h(1, 0.12); h(1.5, 0.08); }
     }
@@ -211,10 +217,16 @@ export class Sound {
       let b = 0;
       for (const n of s.melody[this.bar].split(' ')) {
         const [name, d] = n.split(':'), len = Number(d);
-        if (name !== 'r') { const f = hz(name); this.blow(f, f, len * beat * 1.08, 0.085, { at: t + b * beat, out, vib: len > 1 ? 0.010 : 0, wet: 0.25 }); }
+        if (name !== 'r') { const f = hz(name); this.blow(f, f, len * beat * 1.08, 0.13, { at: t + b * beat, out, vib: len > 1 ? 0.010 : 0, wet: 0.25 }); }
         b += len;
       }
     }
+  }
+  /** 検証用: 曲の最初から n 小節ぶんを、まとめて予約する */
+  writeSong(world: number, n: number): number {
+    const s = SONGS[world], len = s.beats * 60 / s.bpm;
+    for (let i = 0; i < n; i++) { this.bar = i % s.chords.length; this.pass = Math.floor(i / s.chords.length); this.writeBar(s, 0.05 + i * len); }
+    return n * len;
   }
   dispose(): void { clearInterval(this.timer); }
 }

@@ -24,3 +24,6 @@
 - 起動: `npm run dev` → http://127.0.0.1:5173/
 - 型検査とビルド: `npm run build`(出力は `dist/`)
 - テスト: `npm test`(元の実装との軌道一致、補助の範囲)
+- 造形: `tools/blender/blender.exe -b -P art/tsugu.py`、背景は `art/backdrop.py` → `node scripts/pack.ts`、文様は `scripts/patterns.ts`、絵付けは `scripts/paint.ts`、文字を増やしたら `node scripts/font.ts`。
+- 配置を変えたら: `node scripts/solve.ts all`(と `--shards`)でクリアできる入力を探し直し、`node scripts/route.ts 1 1280x720 [--touch] [--shards]` で実際のキーや指として通す。
+- 見た目の確認: `scripts/play.ts`(操作して撮る)、`scripts/burst.ts`(連続コマ)、`scripts/uishots.ts`(UI一式)、`scripts/sheet.ts`(並べる)。音は `scripts/sound.ts`。

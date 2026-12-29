@@ -23,7 +23,7 @@ if (touch) for (const id of ['bL', 'bR', 'bJ', 'bF']) { const b = (await page.lo
 // 同時押しを確かめるため、移動の指と動作の指を別々の接触点として送る
 let points: { x: number; y: number; id: number }[] = [];
 const down = async (key: string, id: string, n: number): Promise<void> => { if (!touch) return page.keyboard.down(key); points.push({ ...spot[id], id: n }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points }); };
-const up = async (key: string, n: number): Promise<void> => { if (!touch) return page.keyboard.up(key); points = points.filter((p) => p.id !== n); await cdp.send('Input.dispatchTouchEvent', { type: points.length ? 'touchMove' : 'touchEnd', touchPoints: points }); };
+const up = async (key: string, n: number): Promise<void> => { if (!touch) return page.keyboard.up(key); const gone = points.filter((p) => p.id === n); points = points.filter((p) => p.id !== n); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: gone }); };
 const adv = (n: number): Promise<[number, string]> => page.evaluate((k) => { (window as any).__advance(k); const s = (window as any).__game.session; return [s.player.x, s.state] as [number, string]; }, n);
 let held = 2, x = 0, state = 'play', two = 0;
 for (const a of acts) {
