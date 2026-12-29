@@ -1,6 +1,6 @@
 import './style.css';
 import * as THREE from 'three';
-import { Sound } from './app/audio.ts';
+import { Sound, guarded } from './app/audio.ts';
 import { Game } from './app/game.ts';
 import { InputHub } from './app/input.ts';
 import { Quality } from './app/quality.ts';
@@ -11,7 +11,7 @@ import { STAGES } from './core/stages.ts';
 import { Veil } from './app/veil.ts';
 
 const q = new URLSearchParams(location.search), test = q.has('test');
-const save = loadSave(), sound = new Sound(), quality = new Quality();
+const save = loadSave(), sound = guarded(new Sound()), quality = new Quality();
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!, root = document.querySelector<HTMLElement>('#ui')!;
 const game = new Game(canvas), input = new InputHub(), ui = new Ui(root, save), wipe = new Wipe(document.body);
 const fill = document.querySelector<SVGRectElement>('#boot .fill')!;

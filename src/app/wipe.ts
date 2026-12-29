@@ -35,10 +35,13 @@ export class Wipe {
     this.lag = Array.from({ length: 13 }, (_, i) => (Math.sin(i * 4.7 + Math.random() * 2) + 1) / 2);
     this.el.style.display = 'block';
     await this.run(430, (t) => this.draw(t, -1));
-    await swap();
+    // 入れ替えに失敗しても、覆ったまま固まらせない
+    let failed: unknown;
+    try { await swap(); } catch (e) { failed = e; }
     await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
     this.busy = false;
     await this.run(470, (t) => this.draw(1, t));
     if (!this.busy) this.el.style.display = 'none';
+    if (failed) throw failed;
   }
 }

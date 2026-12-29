@@ -61,10 +61,11 @@ export class Sound {
   private flipped = false;
   private timer = 0;
   private stepAlt = 0;
+  private broken = false;
 
   /** 最初の操作で呼ぶ。スマホでは、これより前に音を出せない */
   unlock(): void {
-    if (!('AudioContext' in window)) return; // 音の機能がない環境でも、無音で遊べる
+    if (this.broken || !('AudioContext' in window)) return; // 音の機能がない環境でも、無音で遊べる
     if (!this.ctx) this.build();
     if (this.ctx!.state !== 'running') void this.ctx!.resume?.();
   }
@@ -85,9 +86,10 @@ export class Sound {
     this.sfx = c.createGain(); this.music = c.createGain();
     this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.frequency.value = 9000;
     this.sfx.connect(this.master); this.music.connect(this.tone).connect(this.master);
-    // 大きな器の中にいるような残響
-    const verb = c.createConvolver(), n = Math.floor(1.7 * SR), ir = c.createBuffer(2, n, SR);
-    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < n; i++) { const t = i / SR; lp += (rnd() - lp) * (0.55 * Math.exp(-t * 1.6) + 0.08); d[i] = lp * Math.exp(-t * 3.6); } }
+    // 大きな器の中にいるような残響。畳み込みは、機器の周波数(48000Hzなど)と同じ速さの音しか受け付けない
+    const rate = c.sampleRate, k = SR / rate;
+    const verb = c.createConvolver(), n = Math.floor(1.7 * rate), ir = c.createBuffer(2, n, rate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < n; i++) { const t = i / rate; lp += (rnd() - lp) * (1 - (0.92 - 0.55 * Math.exp(-t * 1.6)) ** k); d[i] = lp * Math.exp(-t * 3.6); } }
     verb.buffer = ir;
     this.wet = c.createGain(); this.wet.gain.value = 0.55;
     this.wet.connect(verb).connect(this.master);
@@ -229,4 +231,17 @@ export class Sound {
     return n * len;
   }
   dispose(): void { clearInterval(this.timer); }
+  /** 音が使えないと分かったら、以後は無音にする */
+  silence(): void { this.dispose(); this.broken = true; this.ctx = null; }
+}
+
+/** 音の失敗でゲームを止めないための包み。どの呼び出しで失敗しても、無音にして続ける */
+export function guarded(s: Sound): Sound {
+  return new Proxy(s, {
+    get(t, k) {
+      const v = Reflect.get(t, k, t) as unknown;
+      if (typeof v !== 'function') return v;
+      return (...a: unknown[]): unknown => { try { return v.apply(t, a); } catch (e) { console.warn('音を使えないので、無音で続けます', e); t.silence(); return undefined; } };
+    },
+  });
 }
