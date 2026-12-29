@@ -1,12 +1,13 @@
 import { STAGES, type HintKind } from '../core/stages.ts';
-import { dish, ICON, logo, pot, shardIcon } from './icons.ts';
+import { dish, ICON, logo, pot, shardIcon, turnPhone } from './icons.ts';
 import { got, MEDALS, nextMedal, nextRule, tally, type Medal } from './medals.ts';
+import { canFull } from './screenMode.ts';
 import type { Device } from './input.ts';
 import { entry, RULES, unlocked, type Save } from './save.ts';
 import type { Rule } from '../core/session.ts';
 
-export type Screen = 'title' | 'shelf' | 'play' | 'pause' | 'clear' | 'credits' | 'medals';
-export type Command = 'start' | 'shelf' | 'title' | 'resume' | 'retry' | 'next' | 'credits' | 'medals' | 'close' | 'pause' | 'full' | `stage:${number}` | `rule:${Rule}` | `try:${Rule}` | `same:${Rule}`;
+export type Screen = 'title' | 'shelf' | 'play' | 'pause' | 'clear' | 'credits' | 'medals' | 'guide';
+export type Command = 'start' | 'shelf' | 'title' | 'resume' | 'retry' | 'next' | 'credits' | 'medals' | 'close' | 'pause' | 'full' | 'guide' | 'go' | 'goFull' | `stage:${number}` | `rule:${Rule}` | `try:${Rule}` | `same:${Rule}`;
 export interface ClearInfo { index: number; time: number; best: boolean; shards: boolean[]; misses: number }
 
 /** 無傷の通しの結果。index は最後にいた面 */
@@ -37,12 +38,13 @@ export class Ui {
     <section class="screen" id="hud"><div class="count" id="count"></div><button class="round" id="pauseBtn" data-cmd="pause" aria-label="止める">${ICON.pause}</button></section>
     <div id="hints"></div><div id="stageName"></div>
     <div id="touch"><div class="pad" id="bL">${ICON.left}</div><div class="pad" id="bR">${ICON.right}</div><div class="pad" id="bJ">${ICON.jump}</div><div class="pad" id="bF">${ICON.flip}</div></div>
-    <section class="screen" id="title">${logo()}<p class="lead">飛べない土笛の鳥が、空へ落ちる</p><div id="seal"></div><div class="card"><div class="rules" role="group" aria-label="難しさ"></div><p class="ruleNote"></p><div class="goal"></div></div><div class="menu">${item('start', 'はじめる', true)}${item('shelf', '器の棚')}</div></section>
+    <section class="screen" id="title"><button class="guideBtn" data-cmd="guide">${ICON.turn}横持ち・全画面</button>${logo()}<p class="lead">飛べない土笛の鳥が、空へ落ちる</p><div id="seal"></div><div class="card"><div class="rules" role="group" aria-label="難しさ"></div><p class="ruleNote"></p><div class="goal"></div></div><div class="menu">${item('start', 'はじめる', true)}${item('shelf', '器の棚')}</div></section>
     <section class="screen" id="shelf"><div class="bar"><button class="round" data-cmd="title" aria-label="戻る">${ICON.left}</button><h2>器の棚</h2><div class="rules" role="group" aria-label="難しさ"></div><p class="ruleNote"></p><button class="medalBtn" data-cmd="medals"></button></div><div class="shelves"></div></section>
     <section class="screen center" id="medals"><div class="plate"><h2>実績の豆皿</h2><div class="groups"></div><div class="menu">${item('close', '戻る', true)}</div></div></section>
+    <section class="screen center" id="guide"><div class="plate"></div></section>
     <section class="screen center" id="pause"><div class="plate"><h2>ひと休み</h2><div class="cols"><div class="menu">${item('resume', 'つづける', true)}${item('retry', '初めから')}${pair(item('shelf', '器の棚へ'), item('title', 'タイトルへ'))}<p class="note">ここでやめるか、画面を閉じると、次は1面からです</p></div><hr class="rule"><div>
       <div class="row"><label for="vm">曲</label><input id="vm" type="range" min="0" max="1" step="0.1"></div><div class="row"><label for="vs">効果音</label><input id="vs" type="range" min="0" max="1" step="0.1"></div>
-      <div class="row"><span id="calmL">揺れを控える</span><button class="switch" id="calm" aria-labelledby="calmL"></button></div>${document.fullscreenEnabled ? `<div class="row"><span>画面いっぱいに表示</span><button class="round" data-cmd="full" aria-label="全画面">${ICON.full}</button></div>` : ''}</div></div></div></section>
+      <div class="row"><span id="calmL">揺れを控える</span><button class="switch" id="calm" aria-labelledby="calmL"></button></div>${canFull() ? `<div class="row"><span>画面いっぱいに表示</span><button class="round" data-cmd="full" aria-label="全画面">${ICON.full}</button></div>` : `<div class="row howFull"><span>全画面で遊ぶには</span><button class="round" data-cmd="guide" aria-label="全画面で遊ぶ方法">${ICON.full}</button></div>`}</div></div></div></section>
     <section class="screen" id="clear"><div class="plate"><h2></h2><dl class="facts"></dl><div class="menu"></div></div></section>
     <section class="screen center" id="credits"><div class="plate"><h2>ありがとう</h2><p>6つの器が、すべて焼き上がりました。</p><p>絵、動き、音、曲、ステージは、すべてこのゲームのためにAI（Claude）が作りました。</p><p>書体: Zen Antique Soft（SIL OFL 1.1）<br>描画: three.js（MIT）</p><div class="menu"></div></div></section>
     <div id="toast" role="status"></div>`;
@@ -74,9 +76,9 @@ export class Ui {
   /** 実績の画面を閉じたときに戻る先 */
   under: Screen = 'title';
   show(s: Screen): void {
-    if (s === 'medals') this.under = this.screen;
+    if ((s === 'medals' || s === 'guide') && this.screen !== s) this.under = this.screen;
     this.screen = s;
-    for (const id of ['title', 'shelf', 'pause', 'clear', 'credits', 'medals']) $(`#${id}`).classList.toggle('show', id === s || (id === this.under && s === 'medals'));
+    for (const id of ['title', 'shelf', 'pause', 'clear', 'credits', 'medals', 'guide']) $(`#${id}`).classList.toggle('show', id === s || (id === this.under && (s === 'medals' || s === 'guide')));
     $('#hud').classList.toggle('show', s === 'play');
     $('#touch').classList.toggle('show', s === 'play');
     $('#hints').style.display = s === 'play' ? '' : 'none';
@@ -88,6 +90,15 @@ export class Ui {
     $('#toast').classList.toggle('low', s === 'shelf' || (s === 'medals' && this.under === 'shelf'));
     (document.activeElement as HTMLElement | null)?.blur?.();
     this.toast();
+  }
+
+  /** 横持ちと全画面の案内。start は、遊び始める直前に出したとき。full は、押すだけで全画面にできるか */
+  guide(start: boolean, full = canFull()): void {
+    const buttons = full ? item('goFull', start ? '全画面で遊ぶ' : '全画面にする', true) + (start ? item('go', 'このまま遊ぶ') : item('close', '戻る')) : start ? item('go', 'このまま遊ぶ', true) : item('close', '戻る', true);
+    $('#guide .plate').innerHTML = `<h2>横持ちがおすすめ</h2><div class="cols"><div class="why">${turnPhone}<p>先の足場まで見え、両手の親指で押せます。縦のままでも遊べます。</p></div><div>${full
+      ? '<p>全画面にすると、ブラウザの帯が消えて広く遊べます。戻すときは、ひと休みの画面から。</p>'
+      : `<p>ブラウザの帯を消すには</p><ol><li><span>共有ボタン${ICON.share}を押す<small>見当たらなければ「…」の中</small></span></li><li><span>「ホーム画面に追加」を選ぶ</span></li><li><span>できたアイコンから開く<small>記録は引き継がれないことがあります</small></span></li></ol>`}<p class="note">横にならないときは、端末の「画面の向きのロック」を外してください</p><div class="menu">${buttons}</div></div></div>`;
+    this.show('guide');
   }
 
   /** 選んだ難しさに合わせて、題名と棚を書き直す */
@@ -235,7 +246,7 @@ export class Ui {
   }
   press(): void { const a = document.activeElement as HTMLElement; if (this.targets().includes(a)) a.click(); else this.confirm(); }
   private confirm(): void { this.targets().find((e) => e.classList.contains('main'))?.click(); }
-  goBack(): void { const c: Partial<Record<Screen, Command>> = { shelf: 'title', pause: 'resume', credits: 'shelf', clear: 'shelf', medals: 'close' }; const k = c[this.screen]; if (k) { this.onSound('back'); this.onCommand(k); } }
+  goBack(): void { const c: Partial<Record<Screen, Command>> = { shelf: 'title', pause: 'resume', credits: 'shelf', clear: 'shelf', medals: 'close', guide: 'close' }; const k = c[this.screen]; if (k) { this.onSound('back'); this.onCommand(k); } }
 
   private key(e: KeyboardEvent): void {
     if (this.screen === 'play') return;

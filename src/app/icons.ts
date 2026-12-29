@@ -7,10 +7,14 @@ export const ICON = {
   flip: svg(line('M15 38V11M8 18l7-8 7 8M33 10v27M26 30l7 8 7-8')),
   pause: svg(line('M17 12v24M31 12v24', 6)),
   full: svg(line('M10 18v-8h8M30 10h8v8M38 30v8h-8M18 38h-8v-8')),
+  turn: svg('<rect x="6" y="17" width="36" height="21" rx="4" fill="none" stroke="currentColor" stroke-width="4"/>' + line('M15 10c5-4 13-4 18 0M33 4v6h-6', 3.5)),
+  share: svg(line('M24 29V7M16 14l8-8 8 8', 4) + line('M16 20h-5v21h26V20h-5', 4)),
   move: svg(line('M14 13 5 24l9 11M34 13l9 11-9 11', 4.5) + line('M17 24h14', 4.5)),
   dash: svg(line('M8 13l10 11L8 35M21 13l10 11-10 11M34 13l10 11-10 11', 4.5)),
   check: svg(line('M10 25l10 10 18-22')),
 };
+/** 縦の端末が、横に倒れる絵 */
+export const turnPhone = `<svg viewBox="0 0 150 110" class="turnPhone" aria-hidden="true"><path d="M28 32A52 52 0 0 1 66 8M60 2l8 5-6 8" fill="none" stroke="#d99a1c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g class="body"><rect x="25" y="30" width="100" height="54" rx="9" fill="#1f3f8f"/><rect x="32" y="35" width="86" height="44" rx="4" fill="#cfe5d8"/><path d="M32 63h48v16H32zM94 54h24v25H94z" fill="#1f3f8f" opacity=".55"/><circle cx="66" cy="56" r="6" fill="#fbfaf1" stroke="#1f3f8f" stroke-width="2.5"/><g fill="#fbfaf1" stroke="#1f3f8f" stroke-width="2"><circle cx="40" cy="71" r="4.5"/><circle cx="52" cy="71" r="4.5"/><circle cx="98" cy="71" r="4.5"/><circle cx="110" cy="71" r="4.5"/></g></g></svg>`;
 export const shardIcon = (on: boolean): string => svg(on
   ? '<path d="M24 4l10 14 5 20-14 6-15-5 4-19z" fill="#f2b632" stroke="#8a5a08" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 4l-1 19 16 15M23 23l-13 16" fill="none" stroke="#fff3cf" stroke-width="2.5" stroke-linejoin="round"/>'
   : '<path d="M24 4l10 14 5 20-14 6-15-5 4-19z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="4 4"/>', '0 0 48 48', 'shard');

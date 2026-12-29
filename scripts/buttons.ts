@@ -10,6 +10,8 @@ const one = async (name: string, o: object, press: 'click' | 'tap', cmd: string,
   const r = (await p.locator(`#title [data-cmd="${cmd}"]`).boundingBox())!, x = r.x + r.width / 2, y = r.y + r.height / 2;
   const top = await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? `${e.tagName}#${e.id}.${e.getAttribute('class')}` : 'なし'; }, [x, y]);
   if (press === 'tap') await p.touchscreen.tap(x, y); else await p.mouse.click(x, y);
+  // 指で初めて遊ぶときは、横持ちの案内を挟む
+  if (press === 'tap' && cmd === 'start') { await p.waitForTimeout(500); await p.locator('#guide.show [data-cmd=go]').tap({ timeout: 5000 }).catch(() => bad.push('案内が出ない')); }
   await p.waitForTimeout(2000);
   const on = await p.evaluate(() => [...document.querySelectorAll('.screen, #hud')].filter((e) => e.classList.contains('on') || e.classList.contains('show')).map((e) => e.id).join() + ' / body:' + document.body.className + JSON.stringify({ ...document.body.dataset }));
   const ok = on.startsWith(cmd === 'start' ? 'hud' : cmd); if (!ok || (bad.length && !name.includes('失敗'))) process.exitCode = 1;

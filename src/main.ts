@@ -7,6 +7,7 @@ import { Quality } from './app/quality.ts';
 import { entry, loadSave, recordRun, recordStage, RULES, writeSave } from './app/save.ts';
 import { earned, got, MEDALS } from './app/medals.ts';
 import type { Rule } from './core/session.ts';
+import { enterFull, isFull } from './app/screenMode.ts';
 import { Ui, type Command, type RunInfo } from './app/ui.ts';
 import { Wipe } from './app/wipe.ts';
 import { STAGES } from './core/stages.ts';
@@ -66,8 +67,27 @@ function pause(): void {
 }
 function resume(): void { game.paused = false; sound.calm(false); ui.show('play'); input.reset(); input.enabled = true; }
 
+/** 案内を挟んだときに、そのあと始めるもの */
+let pending: Command | null = null;
+const marks = (): void => { document.body.classList.toggle('full', isFull()); };
+marks();
+document.addEventListener('fullscreenchange', marks);
+matchMedia('(display-mode: standalone)').addEventListener('change', marks);
+
 ui.onCommand = (c: Command) => {
   if (wipe.busy) return;
+  // 指で初めて遊ぶときだけ、始める前に一度、横持ちと全画面を案内する
+  if ((c === 'start' || c.startsWith('stage:')) && input.device === 'touch' && !save.guided && !isFull() && !test && !q.has('debug')) {
+    save.guided = true; writeSave(save); pending = c; ui.guide(true); return;
+  }
+  if (c === 'guide') { pending = null; ui.guide(false); return; }
+  if (c === 'go' || c === 'goFull') {
+    const then = pending ?? 'close';
+    const next = (): void => { pending = null; ui.onCommand(then); };
+    // 断られたら、ホーム画面から開く方法に切り替えて見せる
+    if (c === 'go') next(); else void enterFull().then((ok) => { if (ok) next(); else ui.guide(!!pending, false); });
+    return;
+  }
   if (c === 'pause') pause();
   else if (c === 'resume') resume();
   else if (c === 'full') { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => {}); }

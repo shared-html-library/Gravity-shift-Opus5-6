@@ -3,12 +3,12 @@ import type { Rule } from '../core/session.ts';
 export interface StageRecord { clear: boolean; best: number; shards: boolean[] }
 /** 無傷の記録。best は6面の合計時間、shards は取った欠片の数、reach は届いた面(0から) */
 export interface RunRecord { clear: boolean; best: number; shards: number; reach: number }
-export interface Save { stages: StageRecord[]; bare: StageRecord[]; run: RunRecord; rule: Rule; last: number; music: number; sfx: number; calm: boolean }
+export interface Save { stages: StageRecord[]; bare: StageRecord[]; run: RunRecord; rule: Rule; last: number; music: number; sfx: number; calm: boolean; /** 横持ちの案内を見せたか */ guided: boolean }
 export const RULES: readonly Rule[] = ['normal', 'bare', 'flawless'];
 const KEY = 'gravity-shift-tsugu/1';
 
 const blank = (): StageRecord[] => STAGES.map(() => ({ clear: false, best: 0, shards: [false, false, false] }));
-export const emptySave = (): Save => ({ stages: blank(), bare: blank(), run: { clear: false, best: 0, shards: 0, reach: -1 }, rule: 'normal', last: 0, music: 0.7, sfx: 0.8, calm: false });
+export const emptySave = (): Save => ({ stages: blank(), bare: blank(), run: { clear: false, best: 0, shards: 0, reach: -1 }, rule: 'normal', last: 0, music: 0.7, sfx: 0.8, calm: false, guided: false });
 
 /** 保存されていた値を、形を確かめながら取り込む */
 export function readSave(text: string | null, s = emptySave()): Save {
@@ -21,6 +21,7 @@ export function readSave(text: string | null, s = emptySave()): Save {
     if (RULES.includes(d.rule)) s.rule = d.rule;
     for (const k of ['music', 'sfx'] as const) if (typeof d[k] === 'number') s[k] = Math.min(1, Math.max(0, d[k]));
     if (typeof d.calm === 'boolean') s.calm = d.calm;
+    s.guided = d.guided === true;
     if (Number.isInteger(d.last)) s.last = Math.min(STAGES.length - 1, Math.max(0, d.last));
   } catch { /* 壊れた記録は初めからにする */ }
   return s;

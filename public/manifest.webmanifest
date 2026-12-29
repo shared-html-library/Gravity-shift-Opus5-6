@@ -1,0 +1,17 @@
+{
+  "name": "Gravity Shift",
+  "short_name": "Gravity Shift",
+  "description": "飛べない土笛の鳥「ツグ」が、笛を吹いて空へ落ちる。重力を返して進むアクションゲーム。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#cfe5d8",
+  "theme_color": "#8fc9c6",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

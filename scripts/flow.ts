@@ -1,5 +1,6 @@
 // 題名からの難しさの選択と、上の難しさへ進む導線を、保存の状態を変えて押す: node scripts/flow.ts 1280x720 [--touch] [--url=…]
 import { chromium } from 'playwright-core';
+import { fit } from './fit.ts';
 const size = process.argv[2], touch = process.argv.includes('--touch'), url = process.argv.find((a) => a.startsWith('--url='))?.slice(6) ?? 'http://127.0.0.1:5173/';
 const [width, height] = size.split('x').map(Number);
 const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] });
@@ -15,8 +16,7 @@ async function open(save: object | null, body: (p: any) => Promise<void>): Promi
   p.on1 = async (id: string) => { await p.waitForSelector(`#${id}.show`, { state: 'attached' }); await p.waitForTimeout(800); };
   p.adv = (n: number) => p.evaluate((k: number) => (window as any).__advance(k), n);
   p.st = () => p.evaluate(() => { const g = (window as any).__game; return { stage: g.stage + 1, rule: g.session.rule, state: g.session.state, start: document.querySelector('#title [data-cmd=start]')?.textContent, tabs: [...document.querySelectorAll('#title .rules small')].map((e) => e.textContent).join(' '), goal: document.querySelector('.goal')?.textContent, menu: document.querySelector('#clear .menu')?.textContent, save: JSON.parse(localStorage.getItem('gravity-shift-tsugu/1') ?? '{}') }; });
-  // はみ出しと重なり: 見えているボタンが画面の中にあり、互いに重ならない
-  p.fit = (id: string) => p.evaluate((id: string) => { const r = [...document.querySelectorAll(`#${id} button, #${id} h2, #${id} .logo, #${id} .ruleNote`)].filter((e) => (e as HTMLElement).offsetParent || e.tagName === 'svg').map((e) => [e.className.toString().slice(0, 12) || e.textContent, e.getBoundingClientRect(), e] as const); const out: string[] = []; for (const [n, q, e] of r) { if (q.left < 0 || q.top < 0 || q.right > innerWidth + 1 || q.bottom > innerHeight + 1) out.push(`外:${n}`); if ((e as HTMLElement).scrollWidth > (e as HTMLElement).clientWidth + 1) out.push(`あふれ:${n}`); for (const [m, w, f] of r) if (e !== f && !e.contains(f) && !f.contains(e) && q.left < w.right - 2 && w.left < q.right - 2 && q.top < w.bottom - 2 && w.top < q.bottom - 2) out.push(`重なり:${n}/${m}`); } const pl = document.querySelector(`#${id} .plate`); if (pl && pl.scrollHeight > pl.clientHeight + 1) out.push('陶板が縦にあふれる'); return out; }, id);
+    p.fit = (id: string) => fit(p, id);
   try { await p.goto(`${url}?test&best`); await p.waitForFunction(() => document.body.dataset.ready === '1'); await p.waitForTimeout(500); await p.adv(20); await body(p); } catch (e) { check('途中で止まった', false, String((e as Error).message).slice(0, 300)); await p.shot('fail'); }
   await c.close();
 }

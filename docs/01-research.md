@@ -86,3 +86,10 @@
 - Shovel Knightは復帰地点を壊すと宝石が出て、その面の復帰地点をすべて壊すと実績になる。安全網を、自分で手放すかどうかの選択にしている([開発元の記事](https://www.yachtclubgames.com/blog/check-point-design))。
 - Super Meat Boyは、章をミスなしで終える実績がある。復帰はほぼ瞬時で、失敗の負担を軽くしている([実績の一覧](https://www.gamerevolution.com/guides/48502-super-meat-boy-achievements)、[開発者の説明](https://www.gamedeveloper.com/game-platforms/-i-super-meat-boy-i-s-mcmillen-explains-why-so-hard-))。
 - → 難しい遊び方は自分で選ぶもの、として分ける。配置と物理は変えない。やり直しは速く保つ。達成は実績として残す。
+
+## 8. スマホの全画面と横持ち(2026-12-30、検索結果の要約で確認。実機では未確認)
+
+- iPhoneのブラウザで全画面にできるのは動画だけ、という報告が2026年3月にもある([WebKit](https://bugs.webkit.org/show_bug.cgi?id=310661))。対応表ではiOS版Safariは27まで「一部対応」で、iPhoneとiPadを分けていない([caniuse](https://caniuse.com/mdn-api_element_requestfullscreen))。iOS 26で全画面のゲームに対応したとする記事もあり、食い違う([記事](https://gamingonphone.com/news/apple-brings-full-screen-browser-gaming-to-safari-with-ios-26))。→ 機種名で決めず、その場で使えるかを見る。断られたら別の方法を出す。
+- 向きの固定は、全画面であることを条件にするブラウザがある([W3C](https://www.w3.org/TR/screen-orientation/))。→ 全画面にしてから固定し、できなくても続ける。
+- ホーム画面のアイコンから開くと、ブラウザの帯が消える。iOS 26からは標準でWebアプリとして開く([heise](https://heise.de/-10749652))。追加は「その他の操作」→「共有」→「ホーム画面に追加」([SoftBank](https://www.softbank.jp/support/faq/view/12288))。
+- アイコンから開くと、保存先がSafariと別になる([WebKit、2018年の報告](https://bugs.webkit.org/show_bug.cgi?id=181849))。→ 案内に書き添える。
