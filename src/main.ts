@@ -107,7 +107,7 @@ game.onFrame = (dt) => {
   const p = game.session.player;
   if (ui.screen === 'play') {
     ui.flipReady(p.canFlip);
-    ui.hints(game.stage, p.x, (x, y) => { v.set(x, y, 0).project(game.rig.camera); return [(v.x + 1) / 2 * canvas.clientWidth, (1 - v.y) / 2 * canvas.clientHeight]; });
+    ui.hints(game.stage, p.x, p.y, (x, y) => { v.set(x, y, 0).project(game.rig.camera); return [(v.x + 1) / 2 * canvas.clientWidth, (1 - v.y) / 2 * canvas.clientHeight]; });
     if (p.grounded && !p.dead) { walked += Math.abs(p.vx) * dt; if (walked > 1.15) { walked = 0; sound.step(); } }
   }
 };

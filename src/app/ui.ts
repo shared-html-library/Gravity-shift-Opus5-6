@@ -89,14 +89,16 @@ export class Ui {
     return k + (kind === 'move' ? '' : ICON[kind]);
   }
   /** 絵の手引きを、ステージの中の決まった場所に貼り付ける */
-  hints(i: number, x: number, project: (x: number, y: number) => [number, number]): void {
+  hints(i: number, x: number, y: number, project: (x: number, y: number) => [number, number]): void {
     const els = $('#hints').children;
     STAGES[i].hints.forEach((h, k) => {
       const el = els[k] as HTMLElement;
       if (!el) return;
       const on = x > h.x - 9 && x < h.until;
       el.classList.toggle('on', on);
-      const [sx, sy] = project(h.x, h.y);
+      const [sx, sy] = project(h.x, h.y), [bx, by] = project(x, y);
+      // 主人公に重なるあいだは透かして、動きを隠さない
+      el.classList.toggle('near', Math.abs(sx - bx) < 88 && Math.abs(sy - by) < 56);
       el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -50%)`;
     });
   }
