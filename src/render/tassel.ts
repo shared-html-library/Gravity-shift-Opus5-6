@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { GLAZE_PARS, TONE, light } from './glaze.ts';
 
 const N = 8;
-const SEG = 0.082;
-const SIDES = 6;
+const SEG = 0.078;
+const SIDES = 8;
+/** 粒のあいだを滑らかな曲線で補う数 */
+const FINE = 4, M = (N - 1) * FINE + 1;
 
 /** 首の提げ紐と房。紐は粒をつないだ振り子で、重力の向きと勢いを見せる */
 export class Tassel {
@@ -16,6 +18,8 @@ export class Tassel {
   private spread = 0;
   private clock = 0;
   private color = { value: new THREE.Color('#f2b632') };
+  /** 輪郭線の太さ。画面の細かさに合わせて外から決める */
+  readonly line = { value: 0.0055 };
   private ready = new THREE.Color('#f2b632');
   private spent = new THREE.Color('#33508f');
 
@@ -29,15 +33,15 @@ export class Tassel {
         }`,
     });
     const line = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      vertexShader: 'void main(){ vec4 w = modelMatrix * vec4(position,1.0); w.xyz += normalize(mat3(modelMatrix)*normal)*0.0055; gl_Position = projectionMatrix*viewMatrix*w; }',
+      side: THREE.BackSide, uniforms: { uLine: this.line },
+      vertexShader: 'uniform float uLine; void main(){ vec4 w = modelMatrix * vec4(position,1.0); w.xyz += normalize(mat3(modelMatrix)*normal)*uLine; gl_Position = projectionMatrix*viewMatrix*w; }',
       fragmentShader: 'void main(){ gl_FragColor = vec4(0.055,0.085,0.20,1.0); }',
     });
     this.rope = new THREE.BufferGeometry();
-    this.rope.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * SIDES * 3), 3));
-    this.rope.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * SIDES * 3), 3));
+    this.rope.setAttribute('position', new THREE.BufferAttribute(new Float32Array(M * SIDES * 3), 3));
+    this.rope.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(M * SIDES * 3), 3));
     const idx: number[] = [];
-    for (let i = 0; i < N - 1; i++) for (let j = 0; j < SIDES; j++) {
+    for (let i = 0; i < M - 1; i++) for (let j = 0; j < SIDES; j++) {
       const k = (j + 1) % SIDES, a = i * SIDES, b = a + SIDES;
       idx.push(a + j, a + k, b + j, a + k, b + k, b + j);
     }
@@ -70,20 +74,20 @@ export class Tassel {
   }
 
   /** bodies: ぶつかる円(胴と頭)。[x, y, 半径] */
-  update(dt: number, anchor: THREE.Vector3, gravity: number, facing: number, ready: boolean, bodies: [number, number, number][]): void {
+  update(dt: number, anchor: THREE.Vector3, gravity: number, facing: number, ready: boolean, bodies: [number, number, number][], z = 0): void {
     const sub = Math.max(1, Math.round(dt / (1 / 120)));
     const h = dt / sub;
     this.clock += dt;
     for (let s = 0; s < sub; s++) {
       for (let i = 1; i < N; i++) {
         const p = this.p[i], q = this.q[i];
-        const vx = (p.x - q.x) * 0.965, vy = (p.y - q.y) * 0.965;
+        const vx = (p.x - q.x) * 0.95, vy = (p.y - q.y) * 0.95;
         q.copy(p);
         p.x += vx - facing * 7 * h * h;
-        p.y += vy - gravity * 26 * h * h + Math.sin(this.clock * 11 - i * 1.1) * 9 * h * h;
+        p.y += vy - gravity * 26 * h * h + Math.sin(this.clock * 9 - i * 0.7) * 7 * h * h;
       }
       this.p[0].copy(anchor);
-      for (let k = 0; k < 6; k++) {
+      for (let k = 0; k < 10; k++) {
         for (let i = 1; i < N; i++) {
           const a = this.p[i - 1], b = this.p[i];
           const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6;
@@ -91,12 +95,18 @@ export class Tassel {
           if (i === 1) { b.x -= dx * f; b.y -= dy * f; }
           else { a.x += dx * f * 0.5; a.y += dy * f * 0.5; b.x -= dx * f * 0.5; b.y -= dy * f * 0.5; }
         }
+        // 折れ曲がりすぎないよう、1つ飛びの粒を遠ざける
+        for (let i = 2; i < N; i++) {
+          const a = this.p[i - 2], b = this.p[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6;
+          if (d < SEG * 1.90) { const f = (d - SEG * 1.90) / d * 0.5; b.x -= dx * f; b.y -= dy * f; if (i > 2) { a.x += dx * f; a.y += dy * f; } }
+        }
         for (let i = 2; i < N; i++) for (const [cx, cy, r] of bodies) {
           const dx = this.p[i].x - cx, dy = this.p[i].y - cy, d = Math.hypot(dx, dy);
           if (d < r) { this.p[i].x = cx + dx / (d || 1) * r; this.p[i].y = cy + dy / (d || 1) * r; }
         }
       }
-      for (let i = 1; i < N; i++) this.p[i].z = anchor.z;
+      // 正面を向くときは体の後ろへ回し、横向きでは見えるように手前へ戻す
+      for (let i = 1; i < N; i++) this.p[i].z = anchor.z + (z - anchor.z) * Math.min(1, i / 3);
     }
     this.spread += ((ready ? 0 : 1) - this.spread) * (1 - Math.exp(-dt * 14));
     this.color.value.copy(this.ready).lerp(this.spent, this.spread);
@@ -106,14 +116,18 @@ export class Tassel {
   private write(): void {
     const pos = this.rope.attributes.position as THREE.BufferAttribute;
     const nor = this.rope.attributes.normal as THREE.BufferAttribute;
-    for (let i = 0; i < N; i++) {
-      const a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(N - 1, i + 1)];
-      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+    for (let i = 0; i < M; i++) {
+      const s = i / FINE, k = Math.min(N - 2, Math.floor(s)), t = s - k;
+      const P = [this.p[Math.max(0, k - 1)], this.p[k], this.p[k + 1], this.p[Math.min(N - 1, k + 2)]];
+      const cr = (a: number, b: number, c: number, d: number): number => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+      const dr = (a: number, b: number, c: number, d: number): number => 0.5 * (c - a + 2 * (2 * a - 5 * b + 4 * c - d) * t + 3 * (3 * b - a - 3 * c + d) * t * t);
+      const cx = cr(P[0].x, P[1].x, P[2].x, P[3].x), cy = cr(P[0].y, P[1].y, P[2].y, P[3].y), cz = P[1].z + (P[2].z - P[1].z) * t;
+      const dx = dr(P[0].x, P[1].x, P[2].x, P[3].x), dy = dr(P[0].y, P[1].y, P[2].y, P[3].y), d = Math.hypot(dx, dy) || 1;
       for (let j = 0; j < SIDES; j++) {
-        const t = j / SIDES * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+        const w = j / SIDES * Math.PI * 2, c = Math.cos(w), sn = Math.sin(w);
         const nx = -dy / d * c, ny = dx / d * c;
-        pos.setXYZ(i * SIDES + j, this.p[i].x + nx * 0.022, this.p[i].y + ny * 0.022, this.p[i].z + s * 0.022);
-        nor.setXYZ(i * SIDES + j, nx, ny, s);
+        pos.setXYZ(i * SIDES + j, cx + nx * 0.022, cy + ny * 0.022, cz + sn * 0.022);
+        nor.setXYZ(i * SIDES + j, nx, ny, sn);
       }
     }
     pos.needsUpdate = nor.needsUpdate = true;

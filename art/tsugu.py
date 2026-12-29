@@ -23,6 +23,7 @@ IRON = (0.44, 0.12)
 EYE_UV = (0.51, 0.02, 0.62, 0.13)
 HAPPY = (0.70, 0.12)
 WHITE = (0.82, 0.12)
+GOLD = (0.937, 0.12)
 
 # 骨: 名前 -> (親, 位置)
 BONES = {
@@ -113,6 +114,36 @@ def build():
     tail = smoothstep(-0.30, -0.44, p[:, 0]) * (1 - up)
     add('BodyMesh', p, faces, body_uv(p),
         {'head': head, 'neck': neck, 'tail': tail, 'body': np.clip(1 - head - neck - tail, 0, 1)})
+
+    # 首輪。紐はこの後ろの結び目から出る。胴の表面を探って、ぴったり巻く
+    c0, ax = np.array((0.050, 0.118, 0.0)), np.array((0.594, 0.804, 0.0))
+    e1, e2 = np.array((0.804, -0.594, 0.0)), np.array((0.0, 0.0, 1.0))
+    seg, ring = 56, 10
+    vs, us, fs = [], [], []
+    for i in range(seg):
+        t = 2 * math.pi * i / seg
+        d = e1 * math.cos(t) + e2 * math.sin(t)
+        lo, hi = 0.0, 0.6
+        for _ in range(40):
+            m = (lo + hi) / 2
+            lo, hi = (m, hi) if body_sdf((c0 + d * m)[None, :])[0] < 0 else (lo, m)
+        q = c0 + d * (lo + 0.004)
+        if i == seg // 2:
+            back = q + d * 0.012
+        for j in range(ring):
+            a = 2 * math.pi * j / ring
+            vs.append(q + d * math.cos(a) * 0.021 + ax * math.sin(a) * 0.024)
+    for i in range(seg):
+        for j in range(ring):
+            k, l = (i + 1) % seg, (j + 1) % ring
+            fs.append((i * ring + j, i * ring + l, k * ring + l, k * ring + j))
+    vs = np.array(vs)
+    u2 = smoothstep(0.08, 0.30, vs[:, 1] + 0.35 * vs[:, 0])
+    h2 = smoothstep(0.42, 0.95, u2)
+    add('Collar', vs, fs, solid(GOLD, len(vs)), {'head': h2, 'neck': u2 * (1 - h2), 'body': 1 - u2})
+    v, f = sdf_mesh(lambda q: ellipsoid(q, tuple(back), (0.040, 0.040, 0.046)), tuple(back - 0.07), tuple(back + 0.07), 0.011)
+    add('Knot', v, f, solid(GOLD, len(v)), 'neck')
+    print('結び目', [round(float(x), 3) for x in back])
 
     # くちばし(上下)
     def upper(q):

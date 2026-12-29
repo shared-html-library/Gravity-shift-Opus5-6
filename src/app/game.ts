@@ -111,6 +111,12 @@ export class Game {
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
     this.rig.resize(w, h);
+    // 小さく映るときは輪郭線を1画素分まで太らせて途切れを防ぎ、その分だけ色を薄くする
+    if (!this.anim) return;
+    const px = this.rig.viewHeight / (h * ratio), u = this.anim.bird.uniforms;
+    u.uLine.value = THREE.MathUtils.clamp(px * 1.1, 0.0095, 0.024);
+    u.uSoft.value = THREE.MathUtils.clamp((px * 1.1 - 0.0095) / 0.014, 0, 1) * 0.8;
+    this.anim.tassel.line.value = Math.max(0.0055, u.uLine.value * 0.8);
   }
 
   /** 1ステップ進める。描画とは切り離してあるので、テストからも呼べる */

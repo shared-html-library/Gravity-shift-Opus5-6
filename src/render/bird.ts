@@ -67,7 +67,7 @@ export class BirdModel {
     ...light,
     uPaint: { value: null as THREE.Texture | null },
     uCracks: { value: null as THREE.Texture | null },
-    uMend: { value: 0 }, uFlash: { value: 0 }, uLine: { value: 0.0095 },
+    uMend: { value: 0 }, uFlash: { value: 0 }, uLine: { value: 0.0095 }, uSoft: { value: 0 },
   };
 
   /** 破片用。同じ絵付けで、骨は使わない */
@@ -96,7 +96,7 @@ export class BirdModel {
     mesh.frustumCulled = false;
     const line = new THREE.SkinnedMesh(mesh.geometry, new THREE.ShaderMaterial({
       ...opts, defines: { OUTLINE: '' }, side: THREE.BackSide,
-      fragmentShader: 'void main(){ gl_FragColor = vec4(0.055, 0.085, 0.20, 1.0); }',
+      fragmentShader: 'uniform float uSoft; void main(){ gl_FragColor = vec4(mix(vec3(0.055, 0.085, 0.20), vec3(0.23, 0.30, 0.50), uSoft), 1.0); }',
     }));
     line.bind(mesh.skeleton, mesh.bindMatrix);
     line.frustumCulled = false;

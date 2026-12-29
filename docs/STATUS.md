@@ -1,10 +1,10 @@
 # 現在地と次の作業
 
-最終更新: 2026-12-29
+最終更新: 2026-12-30
 
 ## 現在地
 
-6ステージ、音、UI、スマホ操作まで動く。キーと指の両方で全ステージをクリアできることを確認済み。第三者評価と改善を繰り返している段階(結果は `docs/03-rubric.md`)。
+制作は終わり、push と公開の承認待ち。6ステージ、音、UI、スマホ操作がそろい、評価と測定の結果は `docs/03-rubric.md` にある。実機のスマホと、耳での音の確認はしていない。
 
 ## 承認の記録(2026-12-29、すべて承認された)
 
@@ -21,8 +21,12 @@
 
 ## 次の作業
 
-1. 第三者評価で出た弱点を、重要な順に直す。
-2. 元のゲームとの比較画像を作り、push と公開の承認を求める。
+1. 利用者から push と公開の承認、リポジトリのURLをもらう。
+2. `git remote add origin <URL>` → `git push -u origin main`。Actions がテスト、ビルド、公開まで行う(`.github/workflows/pages.yml`)。ワークフローのファイルを含むので、認証に workflow の権限が要る。
+3. 公開後のURLで `node scripts/route.ts 1 1280x720 --url=<公開URL>`、`scripts/touch.ts <公開URL>` を通し、画面を撮って確かめる。
+4. 利用者が実機のスマホで見つけた点を直す。
+
+利用者が行う設定: `shared-html-library` に `Gravity-shift-Opus5-6` を Public、README・.gitignore・ライセンスなしで作成 → Settings → Pages → Source を「GitHub Actions」。
 
 ## 覚えておくこと
 

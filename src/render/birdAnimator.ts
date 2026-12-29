@@ -53,7 +53,7 @@ export class BirdAnimator {
   mode: Mode = 'play';
   facing: 1 | -1 = 1;
   private s = {} as Record<Key, Spring>;
-  private bird: BirdModel;
+  readonly bird: BirdModel;
   private roll = new Spring(0, 2.7, 0.50);
   private rollTo = 0;
   private yaw = new Spring(-YAW, 8, 0.9);
@@ -319,16 +319,15 @@ export class BirdAnimator {
     this.leg('R', v.rx, v.ry - v.bob, v.footPitch + v.rp);
 
     this.root.updateMatrixWorld(true);
-    // 紐は首の後ろから出す
+    // 紐は首輪の後ろの結び目から出す。骨に付いて動く
     const f = this.facing;
     const ang = this.roll.x;
-    const lx = -0.02 * f * p.gravity, ly = 0.165 * k;
     const c = Math.cos(ang), sn = Math.sin(ang);
-    this.anchor.set(this.root.position.x + lx * c - ly * sn, this.root.position.y + lx * sn + ly * c, 0);
+    b.neck.localToWorld(this.anchor.set(-0.217, 0.126, 0));
     const at = (x: number, y: number, r: number): [number, number, number] =>
       [this.root.position.x + x * c - y * sn, this.root.position.y + x * sn + y * c, r];
     const m = f * p.gravity;
-    this.tassel.update(dt, this.anchor, p.gravity, f, p.canFlip, [at(-0.06 * m, -0.04 * k, 0.315), at(-0.34 * m, 0.06, 0.13)]);
+    this.tassel.update(dt, this.anchor, p.gravity, f, p.canFlip, [at(-0.06 * m, -0.04 * k, 0.315), at(-0.34 * m, 0.06, 0.13)], THREE.MathUtils.lerp(0, this.anchor.z - 0.05, THREE.MathUtils.smoothstep(Math.abs(Math.sin(this.yaw.x)), 0.62, 0.86)));
   }
 
   private leg(tag: 'L' | 'R', fx: number, fy: number, pitch: number): void {

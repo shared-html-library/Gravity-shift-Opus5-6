@@ -72,6 +72,7 @@ async function tsugu(): Promise<void> {
     <ellipse cx="74" cy="34" rx="17" ry="20" fill="#fff"/><circle cx="38" cy="82" r="8" fill="#cfe0ff"/></g>
   <rect x="660" y="862" width="112" height="80" fill="#141c3c"/>
   <rect x="784" y="862" width="112" height="80" fill="${WHITE}"/>
+  <rect x="904" y="862" width="112" height="80" fill="#f2b632"/>
   </svg>`;
   await sharp(Buffer.from(svg)).webp({ quality: 92 }).toFile(`${OUT}tsugu.webp`);
 
