@@ -40,6 +40,13 @@
 - 点滅: 割れる・復活・炎・反転を測り、1秒3回(WCAG 2.3.1)を超える場所なし。
 - 残る点: 作品名と同じ名前のゲームが複数ある(`docs/01-research.md` 5節)。題名で拡大を止めている(`user-scalable=no`)。
 
+**元の作品の移植(2026-12-30)**: 元のリポジトリを https://github.com/shared-html-library/Gravity-shift-Original へ複製し、公開した。
+- 公開URL: https://shared-html-library.github.io/Gravity-shift-Original/ (Pagesは `main` の `/` から配信)
+- 移転ではなく複製。元のリポジトリと公開ページは変更していない。
+- 履歴の2件は、作者のメールをGitHubの公開用アドレスに差し替えたので、コミット番号が元と違う。日時、説明文、ファイルの中身は同じ。
+- 公開後のURLで、3ステージの起動、キーでの移動・反転・ポーズ、スマホ大の画面での指の移動・反転を確かめた。クリアまでは通していない。
+- Three.js(jsDelivr)と書体(Google Fonts)を外部から読む。jsDelivrに届かない環境では起動しない。
+
 ## 承認の記録(2026-12-29、すべて承認された)
 
 | 対象 | 範囲 |
@@ -50,6 +57,7 @@
 | 作り直しと削除 | この制作で自分が作ったファイルと一時プロファイルだけ |
 | 後からの追加 | 無料かつ MIT / Apache-2.0 / BSD / ISC / OFL / CC0、npmか開発元の公式配布元、作業フォルダ内のみ、1件200MB以下なら確認不要 |
 | push、公開 | 2026-12-30に承認。`shared-html-library/Gravity-shift-Opus5-6` の `main` |
+| 元の作品の移植 | 2026-12-30に承認。`shared-html-library/Gravity-shift-Original` の `main` への最初のpushのみ |
 
 公開先は組織アカウント https://github.com/shared-html-library 。リポジトリ名の第一候補は `Gravity-shift-Opus5-6`(公開URLは `https://shared-html-library.github.io/Gravity-shift-Opus5-6/` の見込み)。作成とPages設定は利用者が行う。
 
