@@ -35,4 +35,5 @@
 - 動く足場で飛ばないか: `node scripts/warp.ts`(`--old` で元の挙動)。
 - 公開と同じ条件: `npm run build` → `node scripts/subpath.ts 4180` で `/Gravity-shift-Opus5-6/` の下に配信し、`route.ts` に `--url=` を渡す。
 - 比較画像: `compare.ts`(元)→ `uishots.ts 1280x720`、`play.ts` → `comparesheet.ts`。
+- トレーラー動画: `node scripts/trailer/shoot.mjs`(撮影)→ `edit.mjs`(編集)→ `check.mjs`(再生して検査)。出力は `trailer/`(Git対象外)。詳しくは `docs/STATUS.md`。
 - このPCの `python` は中身のない入口。編集や計算は node で行う。
