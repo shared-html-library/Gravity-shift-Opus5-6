@@ -81,7 +81,7 @@
 
 ## トレーラー動画(2026-12-30)
 
-- 出力は `trailer/gravity-shift-trailer.mp4`(縦1080x1920、29.8秒、毎秒30コマ、H.264+AAC、約31MB)。Slackに投稿する用。Gitには入れていない。投稿は利用者が行う。
+- 出力は `trailer/gravity-shift-trailer.mp4`(縦1080x1920、29.8秒、毎秒30コマ、H.264+AAC、約31MB)。`trailer/` はGitに入れない。公開用の複製を `public/trailer/` に置き、https://shared-html-library.github.io/Gravity-shift-Opus5-6/trailer/gravity-shift-trailer.mp4 で公開している(2026-12-30)。作り直したら `public/trailer/` へコピーしてpushする。古い版も履歴に残って容量が増えるので、差し替えは必要なときだけにする。Slackへの投稿は利用者が行う。
 - 作り方: `scripts/trailer/shots.mjs`(台本)→ `shoot.mjs`(ゲームの時計を1コマずつ進めて撮る。`--look 12` で小さく下見)→ `edit.mjs`(曲の小節に合わせてつなぐ。`--look` で一覧だけ)→ `check.mjs`。追加の導入はなく、圧縮はChromeの機能を使う。
 - ゲームのソースは変えていない。カメラは動画用に寄せ、一部は遅回し。主人公の動きはゲームの計算のまま。
 - 冒頭の4.8秒は曲だけ。初めて見る人には何の音か分からないため(前作での利用者の指摘)。効果音は反転の瞬間から。
